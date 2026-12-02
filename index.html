@@ -75,7 +75,7 @@ label.f{display:grid;gap:4px;font-size:13px;color:var(--mut)}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <div id="login"><form id="flogin"><div class="brand">Registro Assis · Financeiro</div><h1>Fechamento Geral Mensal</h1><label class="f">E-mail<input type="email" name="email" autocomplete="username" required></label><label class="f">Senha<input type="password" name="senha" autocomplete="current-password" required></label><span class="err" id="lerr"></span><button>Entrar</button><button type="button" class="ghost" id="esqueci">Esqueci a senha</button></form></div>
 <header class="top">
- <div class="brand">Registro Assis · Financeiro</div>
+ <div class="brand">Registro Assis · Financeiro <span style="opacity:.5">v3</span></div>
  <div class="row" style="justify-content:space-between"><h1>Fechamento Geral Mensal</h1>
   <div class="row"><span class="who"><span id="whoem"></span><button type="button" id="sair">Sair</button></span><label class="row" style="color:#c9d6e8;font-size:14px">Mês <select id="mes" aria-label="Mês"></select></label></div></div>
  <div class="kpis" id="kpis"></div>
@@ -159,6 +159,7 @@ label.f{display:grid;gap:4px;font-size:13px;color:var(--mut)}
   <label class="f">Dedução da tabela IR (R$)<input name="deducao" inputmode="decimal"></label>
   <label class="f">CBS líquida entra como despesa no livro-caixa?<select name="cbsIR"><option value="nao">Não (padrão até o contador confirmar)</option><option value="sim">Sim</option></select></label>
  </div><div class="row" style="margin-top:12px"><button>Salvar</button></div></form>
+ <div class="card"><b>Dados da planilha</b><p class="mut">Carrega no site os valores do Fechamento Geral Mensal (jan a out/2026), o histórico desde 2015 e as despesas de julho. Pode clicar de novo sem problema: os valores são regravados, nada é duplicado.</p><div class="row"><button type="button" id="btncarga">Carregar dados da planilha</button><span class="mut" id="cargast"></span></div></div>
  <form class="card" id="fia"><b>Leitura de PDF com IA</b><p class="mut">Só é usada quando as despesas vêm em PDF escaneado. Crie a chave em console.anthropic.com (cobra por uso). Fica guardada no banco do app e só quem tem acesso ao app consegue lê-la.</p>
   <div class="row"><input type="password" id="iakey" placeholder="sk-ant-..." style="flex:1;min-width:220px" autocomplete="off"><button>Salvar chave</button><span class="mut" id="iast"></span></div></form>
  <div class="note">11,3% é a alíquota de referência calculada pelo TCU para 2027; o Senado fixa a definitiva até 15/12/2026. A base do débito (com ou sem repasses, CBS por dentro ou por fora dos emolumentos) ainda está em discussão: trate o débito como estimativa.</div>
@@ -415,11 +416,12 @@ render();
 
 
 const CARGA_INICIAL=JSON.parse(document.getElementById('carga').textContent);let cargaFeita=false;
-async function cargaInicial(){if(cargaFeita)return;cargaFeita=true;try{const c=await db.doc('config/carga').get();if(c.exists)return;$('#status').textContent='Carregando os dados iniciais (fechamentos 2026, histórico desde 2015 e despesas de julho)…';
+async function cargaInicial(forcar){if(cargaFeita&&!forcar)return;cargaFeita=true;try{if(!forcar){const c=await db.doc('config/carga').get();if(c.exists)return}$('#status').textContent='Carregando os dados iniciais (fechamentos 2026, histórico desde 2015 e despesas de julho)…';
  const p=CARGA_INICIAL,ops=[];for(const [m,d] of Object.entries(p.fech))ops.push({path:'fech/'+m,data:{...d,mes:m},merge:true});for(const [m,d] of Object.entries(p.hist))ops.push({path:'hist/'+m,data:{...d,mes:m}});
  for(const x of p.desp){const {id,...d}=x;ops.push({path:'desp/'+id,data:d})}ops.push({path:'config/geral',data:p.config,merge:true});ops.push({path:'config/carga',data:{em:new Date().toISOString(),por:(auth.currentUser||{}).email||''}});
  await commitOps(ops);await db.collection('importacoes').add({em:new Date().toISOString(),arquivo:'Carga inicial automática',descricao:p.descricao,meses:Object.keys(p.fech),despesas:p.desp.length,por:(auth.currentUser||{}).email||''});
- $('#status').textContent='';toast('Dados iniciais carregados')}catch(x){cargaFeita=false;$('#status').textContent='Não consegui carregar os dados iniciais: '+x.message}}
+ $('#status').textContent='';$('#cargast').textContent='Dados carregados ✓';toast('Dados da planilha carregados')}catch(x){cargaFeita=false;const m=x.code==='permission-denied'?'o Firebase recusou: confira se o seu e-mail está nas Regras do Firestore, igual ao do login':x.message;$('#status').textContent='Não consegui carregar os dados: '+m;$('#cargast').textContent='Erro: '+m}}
+$('#btncarga').addEventListener('click',()=>{$('#cargast').textContent='Carregando…';cargaInicial(true)});
 const firebaseConfig=/*FIREBASE_CONFIG*/{apiKey:"AIzaSyA4XnNVKLnLrZfTLzUVGXUeGzECxrHdR_Q",authDomain:"fechamento-geral-mensal.firebaseapp.com",projectId:"fechamento-geral-mensal",storageBucket:"fechamento-geral-mensal.firebasestorage.app",messagingSenderId:"300210172190",appId:"1:300210172190:web:80931144cde20cd551990f"}/*FIM*/;
 firebase.initializeApp(firebaseConfig);const auth=firebase.auth();db=firebase.firestore();
 let unsubs=[];
