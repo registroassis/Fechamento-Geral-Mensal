@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Registro Assis – Fechamento Geral Mensal</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: livro-caixa do cartório — sóbrio, exato, de trabalho
+   IDEA: o próprio livro de fechamento: uma folha por mês, totais em destaque
+   PICTURE: o resultado do mês (saldo, DARF, CBS) grande no topo, depois a folha
+   COLOUR and TYPE: azul-marinho e dourado da marca Registro de Imóveis do Brasil – Assis/SP; Manrope
+   LAYOUT: faixa marinho com o mês e os números; abas; tabelas numéricas alinhadas à direita */
+:root{color-scheme:light dark;--bg:light-dark(#f7f8fa,#0b1524);--card:light-dark(#fff,#11203a);--ink:light-dark(#0f1b2d,#e8edf5);--mut:light-dark(#5b6678,#9aa8bd);--navy:#0f2a4a;--gold:#c9a227;--line:light-dark(#e2e6ec,#22324d);--bar2:light-dark(#0f2a4a,#8fb3e0);--ok:light-dark(#16794c,#5fd19b);--bad:light-dark(#b3261e,#ff8a80);--warn:light-dark(#8a6100,#e7c25a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
+.top{background:var(--navy);color:#fff;padding:22px max(5vw,16px) 0}
+.brand{font-size:13px;color:#e9d48a;letter-spacing:.02em}
+h1{font-size:clamp(26px,4vw,40px);line-height:1.05;margin:4px 0 14px;font-weight:800}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+select,input,button,textarea{font:inherit;font-size:16px;border-radius:8px}
+select,input,textarea{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:9px 10px;min-height:44px}
+.top select{background:#163a63;color:#fff;border-color:#2c5486}
+button{border:0;padding:10px 16px;min-height:44px;cursor:pointer;background:var(--gold);color:#1b1400;font-weight:700}
+button.ghost{background:transparent;color:inherit;border:1px solid var(--line)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.kpis{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;background:#123459;margin:18px 0 0;border-radius:10px 10px 0 0;overflow:hidden}
+.kpi{background:#123459;padding:12px 8px;box-shadow:0 0 0 .5px #2c4a70;text-align:center;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px}.kpi.w2{grid-column:span 2}.kpi .sub{width:80%}
+@media(max-width:1000px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.kpi.w2{grid-column:span 4}}@media(max-width:600px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi.w2{grid-column:span 2}}.kpi b{display:block;font-size:clamp(15px,1.6vw,19px);font-weight:800;white-space:nowrap}.kpi span{font-size:12px;color:#c9d6e8}.kpi .sub{display:block;margin-top:6px;border-top:1px solid #2c4a70;padding-top:5px}.kpi .b2{color:#e9d48a}.kpi i{font-style:normal;color:#e9d48a;font-weight:700;margin-right:4px}
+.irt input{width:100%;min-width:120px;text-align:right;font-variant-numeric:tabular-nums}.irt td{vertical-align:middle}
+.kpi.g b{color:#f1d36b}
+.tabs{display:flex;gap:4px;overflow-x:auto;margin-top:14px}
+.tabs button{flex:none;background:transparent;color:#c9d6e8;border-radius:8px 8px 0 0;font-weight:700;white-space:nowrap}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+main{padding:22px max(5vw,16px) 60px;max-width:1300px}
+section[hidden]{display:none}
+h2{font-size:22px;margin:6px 0 4px}p.mut,.mut{color:var(--mut);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:14px 0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:700;white-space:nowrap}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.tot td{font-weight:800;border-top:2px solid var(--ink)}
+tr.sel td{background:light-dark(#fbf4dc,#1d2c47)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}
+label.f{display:grid;gap:4px;font-size:13px;color:var(--mut)}
+.pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:700;white-space:nowrap}
+.c-REGULAR{background:#d7f2e3;color:#0d5a36}.c-SIMPLES{background:#fff1c2;color:#6b4d00}.c-SAUDE{background:#e2e9ff;color:#22398f}.c-CONFERIR{background:#ffe1cc;color:#8a3b00}
+.c-REPASSE,.c-CONTRIB,.c-REEMB,.c-PARTIC,.c-TRIBUTO,.c-FOLHA,.c-PF,.c-PESSOAL,.c-SEM_NF{background:light-dark(#eceff3,#26344d);color:var(--mut)}
+.bars div{display:grid;grid-template-columns:150px 1fr 120px;gap:10px;align-items:center;font-size:14px;margin:6px 0}
+.bars i{display:block;height:12px;border-radius:6px;background:var(--gold)}
+.bars i.cr{background:var(--ok)}
+.big{font-size:clamp(28px,4vw,40px);font-weight:800;line-height:1.1}
+.note{border-left:4px solid var(--gold);padding:8px 12px;background:light-dark(#fffaf0,#16243c);font-size:14px;margin:12px 0}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+
+.leg{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;margin:4px 0 8px}.leg span::before{content:'';display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:middle;background:var(--c)}
+.fig{position:relative;min-height:320px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.chg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px;margin:10px 0}
+.chg div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}.chg b{display:block;font-size:20px}.up{color:var(--ok)}.dn{color:var(--bad)}
+.story{font-size:17px;line-height:1.6}.story li{margin:4px 0}
+
+.slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
+.slot{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.slot h3{margin:0;font-size:16px}.slot .st{font-size:13px;font-weight:700}.slot.done{border-color:var(--ok)}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:14px;text-align:center;cursor:pointer;font-size:14px;color:var(--mut)}.drop.on{border-color:var(--gold);background:light-dark(#fffaf0,#16243c)}
+.files{list-style:none;margin:0;padding:0;font-size:13px}.files li{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--line)}
+.prog{height:6px;border-radius:3px;background:var(--line);overflow:hidden}.prog i{display:block;height:100%;background:var(--gold);width:0}
+#login{position:fixed;inset:0;background:var(--navy);display:grid;place-items:center;z-index:20;padding:16px}#login form{background:var(--card);color:var(--ink);border-radius:14px;padding:28px;width:min(380px,100%);display:grid;gap:12px}#login h1{color:var(--ink);font-size:26px;margin:0}#login .brand{color:var(--gold)}#login .err{color:var(--bad);font-size:14px;min-height:1.2em}
+.who{font-size:13px;color:#c9d6e8;display:flex;gap:8px;align-items:center}.who button{min-height:32px;padding:4px 10px;background:transparent;color:#e9d48a;border:1px solid #2c5486}
+#msg{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:8px;display:none;z-index:9}
+@media(max-width:600px){table{font-size:13px}.bars div{grid-template-columns:110px 1fr 90px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+<div id="login"><form id="flogin"><div class="brand">Registro Assis · Financeiro</div><h1>Fechamento Geral Mensal</h1><label class="f">E-mail<input type="email" name="email" autocomplete="username" required></label><label class="f">Senha<input type="password" name="senha" autocomplete="current-password" required></label><span class="err" id="lerr"></span><button>Entrar</button><button type="button" class="ghost" id="esqueci">Esqueci a senha</button></form></div>
+<header class="top">
+ <div class="brand">Registro Assis · Financeiro</div>
+ <div class="row" style="justify-content:space-between"><h1>Fechamento Geral Mensal</h1>
+  <div class="row"><span class="who"><span id="whoem"></span><button type="button" id="sair">Sair</button></span><label class="row" style="color:#c9d6e8;font-size:14px">Mês <select id="mes" aria-label="Mês"></select></label></div></div>
+ <div class="kpis" id="kpis"></div>
+ <nav class="tabs" role="tablist"><button data-t="dash" aria-selected="true">Dashboard</button><button data-t="fech">Fechamento</button><button data-t="ir">Carnê-leão</button><button data-t="desp">Despesas e CBS</button><button data-t="cfg">Configurações</button><button data-t="imp">Importar</button></nav>
+</header>
+<main>
+<p id="status" class="mut">Carregando dados…</p>
+<section id="t-imp" hidden>
+ <h2 id="imptit">Importar relatórios</h2>
+ <p class="mut">Escolha o mês no topo e solte cada relatório no seu quadro. O app lê o arquivo, mostra o que encontrou e só grava quando você clicar em <b>Gravar fechamento</b>. Os arquivos não ficam guardados: o app guarda só os valores.</p>
+ <div class="slots">
+  <div class="slot" id="s-ocian"><h3>Relatório da Ocian (PDF)</h3><span class="mut" style="font-size:13px">Selagem Selo ou os dois Recolhimentos (RI e TD)</span>
+   <label class="drop" tabindex="0">Arraste aqui ou clique<input type="file" hidden multiple accept=".pdf" data-k="ocian"></label><div class="res"></div></div>
+  <div class="slot" id="s-desp"><h3>Despesas do mês</h3><span class="mut" style="font-size:13px">A planilha “DESPESAS – MÊS” (.xlsx) ou o PDF do mês</span>
+   <label class="drop" tabindex="0">Arraste aqui ou clique<input type="file" hidden accept=".xlsx,.xls,.pdf" data-k="desp"></label>
+   <label class="f" id="pgsel" hidden>Páginas do PDF com a lista de despesas<input id="pgs" placeholder="ex.: 271-273 (vazio = 4 últimas)"></label><div class="res"></div></div>
+  <div class="slot" id="s-cond"><h3>Relatório de condução</h3><span class="mut" style="font-size:13px">PDF</span>
+   <label class="drop" tabindex="0">Arraste aqui ou clique<input type="file" hidden multiple accept=".pdf" data-k="cond"></label><div class="res"></div></div>
+  <div class="slot" id="s-reemb"><h3>Reembolsáveis</h3><span class="mut" style="font-size:13px">Um ou mais PDFs</span>
+   <label class="drop" tabindex="0">Arraste aqui ou clique<input type="file" hidden multiple accept=".pdf" data-k="reemb"></label><div class="res"></div></div>
+ </div>
+ <div class="card"><b>Resumo do que vai para o fechamento</b><div class="grid" id="ires" style="margin-top:8px"></div><div id="iwarn" class="note" hidden></div>
+  <div class="row" style="margin-top:12px"><button id="igo">Gravar fechamento</button><span class="mut">Os outros campos (ISS pago, certificado, despesas Vinicius…) você confere na aba Fechamento.</span></div></div>
+ <details class="card"><summary><b>Importar pacote de dados (.json)</b></summary>
+  <p class="mut">Para cargas preparadas pelo Claude, como a carga inicial.</p>
+  <label class="drop" tabindex="0" id="pdrop">Arraste o pacote aqui ou clique<input type="file" id="pfile" accept=".json,application/json" hidden></label>
+  <div id="pprev" class="mut" style="margin-top:8px"></div><div class="row" style="margin-top:8px"><button id="pgo" hidden>Gravar no app</button></div></details>
+ <div class="card scroll"><b>Importações feitas</b><table id="tlog"></table></div>
+</section>
+<section id="t-fech" hidden>
+ <h2>Folha do mês</h2><p class="mut">Mesmos campos da planilha. Saldo inicial = arrecadação + condução + reembolsáveis + certificado − despesas − DARF IR − despesa IR Prefeitura; o DARF vem do carnê-leão.</p>
+ <form class="card" id="ffech"><div class="grid" id="ffields"></div><div class="row" style="margin-top:12px"><button>Salvar mês</button><span class="mut" id="fsaved"></span></div></form>
+ <h2>Ano</h2><div class="card scroll"><table id="tano"></table></div>
+</section>
+<section id="t-dash">
+ <h2 id="dtit">Evolução mês a mês</h2>
+ <div class="card"><div class="leg"><span style="--c:#c9a227">Parte do Oficial</span><span style="--c:var(--bar2)">Despesas do cartório</span></div><div class="fig" id="dfig"><svg id="dsvg" role="img" aria-label="Gráfico de evolução mensal"></svg></div></div>
+ <div class="card"><b id="dmes"></b><div class="chg" id="dchg"></div><ul class="story" id="dstory"></ul><div id="ddrv"></div></div>
+ <div class="card scroll"><table id="dtab"></table></div>
+ <h2 style="margin-top:28px">Ano a ano</h2>
+ <div class="card"><div class="row"><label class="f">Ano<select id="ya"></select></label><label class="f">comparado com<select id="yb"></select></label><label class="f">No gráfico<select id="ymet"><option value="oficial">Parte do Oficial</option><option value="despesas2">Despesas do cartório</option></select></label></div>
+  <div class="leg" id="yleg"></div><div class="fig" id="yfig"><svg id="ysvg" role="img" aria-label="Comparação ano a ano"></svg></div></div>
+ <div class="card"><b>O que aconteceu</b><ul class="story" id="ystory"></ul><p class="mut" style="margin:8px 0 0">Até 2025 a planilha já registrava a arrecadação e as despesas sem os repasses. O app compara esses valores com a Parte do Oficial e as Despesas do cartório de 2026.</p></div>
+ <div class="card scroll"><table id="ytab"></table></div>
+</section>
+<section id="t-desp" hidden>
+ <h2>Despesas do mês e crédito de CBS</h2>
+ <p class="mut">Cada despesa recebe uma classe. Só as do regime regular dão crédito cheio; Simples dá só o que vier destacado na nota; plano de saúde não dá crédito porque não é obrigatório pela convenção coletiva.</p>
+ <div class="grid">
+  <div class="card"><span class="mut">Crédito de CBS estimado (regime 2027)</span><div class="big ok" id="cred"></div><span class="mut" id="credsub"></span></div>
+  <div class="card"><span class="mut">Débito de CBS estimado sobre a receita</span><div class="big" id="deb"></div><span class="mut" id="debsub"></span></div>
+  <div class="card"><span class="mut">CBS a recolher (débito − crédito)</span><div class="big" id="rec"></div><span class="mut" id="recsub"></span></div>
+ </div>
+ <p class="note" id="chk"></p><div class="card"><b>Para onde foi o dinheiro</b><div class="bars" id="bars"></div></div>
+ <div class="card"><div class="row" style="justify-content:space-between"><b>Lançamentos</b>
+  <div class="row"><select id="fcat" aria-label="Filtrar classe"></select><input id="fbus" placeholder="Buscar fornecedor" aria-label="Buscar"></div></div>
+  <div class="scroll"><table class="stack" id="tdesp"></table></div></div>
+ <form class="card" id="fnova"><b>Nova despesa</b><div class="grid" style="margin-top:8px">
+  <label class="f">Data<input name="data" placeholder="dd/mm"></label>
+  <label class="f">Fornecedor<input name="fornecedor" required></label>
+  <label class="f">Descrição<input name="descricao"></label>
+  <label class="f">Valor (R$)<input name="valor" inputmode="decimal" required></label>
+  <label class="f">Classe<select name="cat" id="ncat"></select></label>
+  <label class="f">CBS destacada na nota (R$)<input name="cbsNota" inputmode="decimal" placeholder="opcional"></label>
+ </div><div class="row" style="margin-top:12px"><button>Adicionar</button></div></form>
+</section>
+<section id="t-ir" hidden>
+ <h2>Carnê-leão 2026</h2><p class="mut">Calculado automaticamente a partir do fechamento de cada mês, como na planilha DARF: IR inicial = (Receita − Livro-caixa − INSS) × alíquota; DARF = IR inicial − Dedução. O INSS do ano e a dedução ficam em Configurações.</p>
+ <div class="card scroll"><table id="tir" class="irt"></table></div>
+ <div class="note" id="irnote"></div>
+</section>
+<section id="t-cfg" hidden>
+ <h2>Configurações</h2>
+ <form class="card" id="fcfg"><div class="grid">
+  <label class="f">Alíquota CBS (%)<input name="aliqCBS" inputmode="decimal"></label>
+  <label class="f">Redução da alíquota em plano de saúde (%)<input name="redSaude" inputmode="decimal"></label>
+  <label class="f">Plano de saúde é obrigatório pela CCT?<select name="cct"><option value="nao">Não</option><option value="sim">Sim</option></select></label>
+  <label class="f">Base do débito de CBS<select name="baseDeb"><option value="oficial">Arrecadação do Oficial</option><option value="total">Arrecadação total</option></select></label>
+  <label class="f">Alíquota IR (%)<input name="aliqIR" inputmode="decimal"></label>
+  <label class="f">INSS do titular no ano (R$/mês)<input name="inss" inputmode="decimal"></label>
+  <label class="f">Dedução da tabela IR (R$)<input name="deducao" inputmode="decimal"></label>
+  <label class="f">CBS líquida entra como despesa no livro-caixa?<select name="cbsIR"><option value="nao">Não (padrão até o contador confirmar)</option><option value="sim">Sim</option></select></label>
+ </div><div class="row" style="margin-top:12px"><button>Salvar</button></div></form>
+ <form class="card" id="fia"><b>Leitura de PDF com IA</b><p class="mut">Só é usada quando as despesas vêm em PDF escaneado. Crie a chave em console.anthropic.com (cobra por uso). Fica guardada no banco do app e só quem tem acesso ao app consegue lê-la.</p>
+  <div class="row"><input type="password" id="iakey" placeholder="sk-ant-..." style="flex:1;min-width:220px" autocomplete="off"><button>Salvar chave</button><span class="mut" id="iast"></span></div></form>
+ <div class="note">11,3% é a alíquota de referência calculada pelo TCU para 2027; o Senado fixa a definitiva até 15/12/2026. A base do débito (com ou sem repasses, CBS por dentro ou por fora dos emolumentos) ainda está em discussão: trate o débito como estimativa.</div>
+</section>
+</main><div id="msg" role="status"></div>
+<script>
+{
+const $=s=>document.querySelector(s),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const brl=v=>(+v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}),num=s=>{s=String(s??'').trim();if(!s)return 0;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');return +s||0};
+const MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const CATS={REGULAR:'Regime regular – crédito',SIMPLES:'Simples/MEI – crédito reduzido',SAUDE:'Plano de saúde – sem crédito',CONFERIR:'A conferir',REPASSE:'Repasse obrigatório',TRIBUTO:'Tributo',FOLHA:'Folha e encargos',PF:'Pessoa física',PESSOAL:'Uso pessoal',SEM_NF:'Sem nota fiscal',CONTRIB:'Contribuição associativa/institucional',REEMB:'Reembolsável (cliente paga)',PARTIC:'Despesa particular'};
+const F=[['arrecadacao','Arrecadação total'],['conducao','Condução'],['reembolsaveis','Reembolsáveis'],['certificado','Certificado digital'],['issArrecadado','ISS arrecadado'],['issPago','ISS pago'],['despesas','Despesas + repasses'],['livroCaixa','Livro-caixa'],['despIRPref','Despesa IR Prefeitura'],['despesasVinicius','Despesas Vinicius'],['oficial','Arrecadação do Oficial'],['despesas2','Despesas só do cartório, sem repasses']];
+let db=null,hist={},fech={},desp=[],cfg={aliqCBS:11.3,redSaude:60,cct:'nao',baseDeb:'oficial',aliqIR:27.5,cbsIR:'nao',inss:1695.11,deducao:908.73};
+const ano=2026;let mes=(()=>{try{return localStorage.getItem('fgm-mes')}catch(e){}})()||'2026-08';
+const toast=t=>{const m=$('#msg');m.textContent=t;m.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>m.style.display='none',2500)};
+$('#mes').innerHTML=MESES.map((m,i)=>`<option value="${ano}-${String(i+1).padStart(2,'0')}">${m}/${ano}</option>`).join('');$('#mes').value=mes;
+const catOpts=Object.entries(CATS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+$('#ncat').innerHTML=catOpts;$('#fcat').innerHTML='<option value="">Todas as classes</option>'+catOpts;
+function cbsMes(m){
+ const d=desp.filter(x=>x.mes===m),a=(+cfg.aliqCBS||0)/100,t={};for(const x of d)t[x.cat]=(t[x.cat]||0)+(+x.valor||0);
+ const reg=t.REGULAR||0,sau=t.SAUDE||0,simpNota=d.filter(x=>x.cat==='SIMPLES').reduce((s,x)=>s+(+x.cbsNota||0),0);
+ const cred=reg*a+(cfg.cct==='sim'?sau*a*(1-(+cfg.redSaude||0)/100):0)+simpNota;
+ const potSau=sau*a*(1-(+cfg.redSaude||0)/100),potConf=(t.CONFERIR||0)*a;
+ const f=fech[m]||{},base=cfg.baseDeb==='total'?(+f.arrecadacao||0):(+f.oficial||0),deb=base*a;
+ return {d,t,reg,sau,cred,potSau,potConf,base,deb,rec:Math.max(0,deb-cred),total:d.reduce((s,x)=>s+(+x.valor||0),0)};
+}
+function ir(m){const f=fech[m]||{},c=cbsMes(m),extra=cfg.cbsIR==='sim'?c.rec:0;const base=(+f.arrecadacao||0)-(+f.livroCaixa||0)-extra-(+cfg.inss||0);const ini=base*(+cfg.aliqIR||0)/100,v=Math.max(0,ini-(+cfg.deducao||0));return {base,ini,darf:f.arrecadacao?v:0,extra}}
+function saldo(m){const f=fech[m]||{};const M=(+f.arrecadacao||0)+(+f.conducao||0)+(+f.reembolsaveis||0)+(+f.certificado||0)-(+f.despesas||0)-ir(m).darf-(+f.despIRPref||0);return {M,O:M-(+f.despesasVinicius||0)}}
+function render(){
+ const f=fech[mes]||{},c=cbsMes(mes),s=saldo(mes),r=ir(mes);
+ const KP=[['C','Arrecadação total',f.arrecadacao,'','Parte do Oficial',f.oficial],['D','Condução',f.conducao],['E','Reembolsáveis',f.reembolsaveis],['F','Certificado digital',f.certificado],['G','ISS arrecadado',f.issArrecadado],['H','ISS pago',f.issPago],['I','Despesas + repasses',f.despesas,'','Despesas do cartório',f.despesas2],['J','DARF IR',r.darf,'g'],['K','Livro-caixa',f.livroCaixa],['L','Despesa IR Prefeitura',f.despIRPref],['M','Saldo inicial',s.M],['N','Despesas Vinicius',f.despesasVinicius],['O','Saldo final a retirar',s.O,'g w2']];
+ $('#kpis').innerHTML=KP.map(([c,l,v,k,l2,v2])=>`<div class="kpi ${k||''}"><span>${l}</span><b>${brl(v)}</b>${l2?`<span class="sub">${l2}</span><b class="b2">${brl(v2)}</b>`:''}</div>`).join('');
+ $('#ffields').innerHTML=F.map(([k,l])=>`<label class="f">${l}<input name="${k}" inputmode="decimal" value="${f[k]!=null?esc(String(f[k]).replace('.',',')):''}"></label>`).join('')+`<label class="f" style="grid-column:1/-1">Observações<textarea name="obs" rows="2">${esc(f.obs)}</textarea></label>`;
+ const cols=[['Mês'],['Arrecadação'],['Condução'],['Reemb.'],['Cert.'],['ISS arrec.'],['ISS pago'],['Despesas'],['DARF IR'],['Livro-caixa'],['Saldo inicial'],['Desp. Vinicius'],['Saldo final']];
+ let tot=Array(12).fill(0);const rows=MESES.map((n,i)=>{const m=`${ano}-${String(i+1).padStart(2,'0')}`,g=fech[m];if(!g)return '';const sm=saldo(m),dr=ir(m).darf,v=[g.arrecadacao,g.conducao,g.reembolsaveis,g.certificado,g.issArrecadado,g.issPago,g.despesas,dr,g.livroCaixa,sm.M,g.despesasVinicius,sm.O].map(x=>+x||0);v.forEach((x,j)=>tot[j]+=x);
+  const dif=g.darfPlanilha&&Math.abs(g.darfPlanilha-dr)>0.05?` <span class="bad" title="DARF da planilha: ${brl(g.darfPlanilha)}">≠</span>`:'';
+  return `<tr class="${m===mes?'sel':''}" data-m="${m}" style="cursor:pointer"><td>${n}</td>${v.map((x,j)=>`<td class="n">${brl(x)}${j===7?dif:''}</td>`).join('')}</tr>`}).join('');
+ $('#tano').innerHTML=`<tr>${cols.map((c,i)=>`<th class="${i?'n':''}">${c}</th>`).join('')}</tr>${rows}<tr class="tot"><td>Total</td>${tot.map(x=>`<td class="n">${brl(x)}</td>`).join('')}</tr>`;
+ const a=(+cfg.aliqCBS||0);
+ $('#cred').textContent=brl(c.cred);$('#credsub').textContent=`${brl(c.reg)} de compras do regime regular × ${a}%`+(cfg.cct==='sim'?' + plano de saúde':` · plano de saúde sem crédito (não é obrigatório pela CCT)`)+` · “a conferir” pode somar até ${brl(c.potConf)}`;
+ $('#deb').textContent=brl(c.deb);$('#debsub').textContent=c.base?`${brl(c.base)} (${cfg.baseDeb==='total'?'arrecadação total':'arrecadação do Oficial'}) × ${a}% — estimativa`:'Preencha a arrecadação do Oficial na aba Fechamento';
+ const semRep=c.d.filter(x=>x.grupo?x.grupo!=='REPASSES':x.cat!=='REPASSE').reduce((s,x)=>s+(+x.valor||0),0),lcx=c.d.filter(x=>x.livroCaixa==='SIM').reduce((s,x)=>s+(+x.valor||0),0),ok=v=>Math.abs(v)<0.05?'✓ confere':'diferença '+brl(v);$('#chk').textContent=f.despesas2?`Conferência com a planilha — sem repasses: ${brl(semRep)} (${ok(f.despesas2-semRep)}) · com repasses: ${brl(c.total)} (${ok(f.despesas-c.total)})`+(c.d.some(x=>x.livroCaixa)?` · livro-caixa: ${brl(lcx)} (${ok(f.livroCaixa-lcx)})`:''):'';$('#rec').textContent=brl(c.rec);$('#recsub').textContent=c.deb?`O crédito cobre ${(c.cred/c.deb*100).toLocaleString('pt-BR',{maximumFractionDigits:1})}% do débito`:'';
+ const mx=Math.max(1,...Object.values(c.t));$('#bars').innerHTML=Object.keys(CATS).filter(k=>c.t[k]).sort((x,y)=>c.t[y]-c.t[x]).map(k=>`<div><span>${esc(CATS[k])}</span><i class="${k==='REGULAR'?'cr':''}" style="width:${(c.t[k]/mx*100).toFixed(1)}%"></i><span class="n" style="text-align:right">${brl(c.t[k])}</span></div>`).join('')||'<p class="mut">Nenhuma despesa lançada neste mês.</p>';
+ const fc=$('#fcat').value,fb=$('#fbus').value.toLowerCase();
+ const list=c.d.filter(x=>(!fc||x.cat===fc)&&(!fb||(x.fornecedor+' '+x.descricao).toLowerCase().includes(fb)));
+ $('#tdesp').innerHTML=`<thead><tr><th>Data</th><th>Despesa</th><th>Grupo · livro-caixa</th><th>Classe</th><th class="n">Valor</th><th class="n">Crédito est.</th><th>Pág.</th><th></th></tr></thead><tbody>${list.map(x=>{const cr=x.cat==='REGULAR'?x.valor*a/100:x.cat==='SAUDE'&&cfg.cct==='sim'?x.valor*a/100*(1-cfg.redSaude/100):x.cat==='SIMPLES'?(+x.cbsNota||0):0;
+  return `<tr><td>${esc(x.data)}</td><td><b>${esc(x.fornecedor)}</b><div class="mut">${esc(x.nota)}</div></td><td>${esc(x.grupo||'')}${x.livroCaixa?' · '+esc(x.livroCaixa):''}<div class="mut">${esc(x.descricao)}</div></td><td><select data-id="${esc(x.id)}" class="selcat" aria-label="Classe">${Object.entries(CATS).map(([k,v])=>`<option value="${k}" ${k===x.cat?'selected':''}>${v}</option>`).join('')}</select></td><td class="n">${brl(x.valor)}</td><td class="n">${cr?brl(cr):'—'}</td><td>${esc(x.paginas)}</td><td><button class="ghost del" data-id="${esc(x.id)}" aria-label="Excluir">Excluir</button></td></tr>`}).join('')}</tbody><tfoot><tr class="tot"><td colspan="4">${list.length} lançamentos</td><td class="n">${brl(list.reduce((s,x)=>s+(+x.valor||0),0))}</td><td colspan="3"></td></tr></tfoot>`;
+ renderIR();renderDash();
+ $('#irnote').textContent=cfg.cbsIR==='sim'?'Simulação: a CBS líquida do mês está sendo descontada da base do IR como despesa do livro-caixa. Confirme esse tratamento com o contador antes de usar no DARF.':'A partir de 2027, a CBS paga pode mudar a base do livro-caixa. Quando o contador confirmar o tratamento, ligue a opção em Configurações e o DARF passa a considerá-la.';
+ for(const [k,v] of Object.entries(cfg)){const el=$('#fcfg [name='+k+']');if(el&&document.activeElement!==el)el.value=typeof v==='number'?String(v).replace('.',','):v}
+}
+
+function renderIR(){const cbs=cfg.cbsIR==='sim';let t=[0,0,0,0];
+ $('#tir').innerHTML=`<thead><tr><th>Mês</th><th class="n">Receita</th><th class="n">Livro-caixa (despesa)</th><th class="n">Contribuição INSS</th>${cbs?'<th class="n">CBS líquida</th>':''}<th class="n">IR inicial</th><th class="n">Dedução tabela</th><th class="n">DARF</th></tr></thead><tbody>`+MESES.map((n,i)=>{const m=`${ano}-${String(i+1).padStart(2,'0')}`,g=fech[m]||{};if(!g.arrecadacao)return `<tr data-r="${m}"><td>${n}</td><td class="mut" colspan="${cbs?7:6}">aguardando o relatório do mês</td></tr>`;const q=ir(m);t[0]+=+g.arrecadacao;t[1]+=+g.livroCaixa||0;t[2]+=+cfg.inss||0;t[3]+=q.darf;
+  return `<tr data-r="${m}" class="${m===mes?'sel':''}"><td>${n}</td><td class="n">${brl(g.arrecadacao)}</td><td class="n">${brl(g.livroCaixa)}</td><td class="n">${brl(cfg.inss)}</td>${cbs?`<td class="n">${brl(q.extra)}</td>`:''}<td class="n">${brl(q.ini)}</td><td class="n">${brl(cfg.deducao)}</td><td class="n"><b>${brl(q.darf)}</b></td></tr>`}).join('')+`</tbody><tfoot><tr class="tot"><td>Soma</td><td class="n">${brl(t[0])}</td><td class="n">${brl(t[1])}</td><td class="n">${brl(t[2])}</td>${cbs?'<td></td>':''}<td></td><td></td><td class="n">${brl(t[3])}</td></tr></tfoot>`}
+
+
+const MESK=MESES.map((n,i)=>`${ano}-${String(i+1).padStart(2,'0')}`);
+const pct=(a,b)=>b?((a-b)/Math.abs(b))*100:null,fp=v=>v==null?'—':(v>0?'+':'')+v.toLocaleString('pt-BR',{maximumFractionDigits:1})+'%';
+const kfmt=v=>Math.abs(v)>=1e6?(v/1e6).toLocaleString('pt-BR',{maximumFractionDigits:2})+' mi':Math.round(v/1e3).toLocaleString('pt-BR')+' mil';
+function drawDash(){const s=$('#dsvg'),W=s.clientWidth,H=s.clientHeight;if(!W)return;const ms=MESK.filter(m=>fech[m]&&fech[m].arrecadacao);
+ const S=[['oficial','#c9a227'],['despesas2','var(--bar2)']];const mx=Math.max(1,...ms.flatMap(m=>S.map(([k])=>+fech[m][k]||0)))*1.1;
+ const L=W<520?44:64,R=8,T=16,B=30,cw=(W-L-R)/Math.max(1,ms.length),bw=Math.min(28,cw*0.34),y=v=>T+(1-v/mx)*(H-T-B);
+ let g='';for(let k=0;k<=4;k++){const v=mx*k/4;g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="currentColor" stroke-opacity=".12"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="currentColor" opacity=".6">${kfmt(v)}</text>`}
+ ms.forEach((m,i)=>{const cx=L+cw*i+cw/2,sel=m===mes;if(sel)g+=`<rect x="${L+cw*i+2}" y="${T}" width="${cw-4}" height="${H-T-B}" fill="#c9a227" opacity=".1" rx="6"/>`;
+  S.forEach(([k,c],j)=>{const v=+fech[m][k]||0,x=cx+(j?2:-bw-2);g+=`<rect x="${x}" y="${y(v)}" width="${bw}" height="${y(0)-y(v)}" style="fill:${c}" rx="3"><title>${MESES[+m.slice(5)-1]} – ${k==='oficial'?'Parte do Oficial':'Despesas do cartório'}: ${brl(v)}</title></rect>`});
+  g+=`<text x="${cx}" y="${H-10}" text-anchor="middle" font-size="11" fill="currentColor" opacity="${sel?1:.6}" font-weight="${sel?700:400}">${MESES[+m.slice(5)-1].slice(0,3)}</text>`});
+ s.innerHTML=g}
+const dro=new ResizeObserver(drawDash);dro.observe($('#dsvg'));
+function contas(m){const d=desp.filter(x=>x.mes===m&&x.grupo&&x.grupo!=='REPASSES'),o={};for(const x of d){const k=x.descricao||'Outros';o[k]=(o[k]||0)+(+x.valor||0)}return o}
+function renderDash(){const i=MESK.indexOf(mes),pm=i>0?MESK[i-1]:null,f=fech[mes]||{},p=pm&&fech[pm]||{};
+ $('#dmes').textContent=`${MESES[i]} comparado com ${pm?MESES[i-1]:'—'}`;
+ const KS=[['Arrecadação total',f.arrecadacao,p.arrecadacao,1],['Arrecadação do Oficial',f.oficial,p.oficial,1],['Despesas do cartório',f.despesas2,p.despesas2,-1],['Repasses',(+f.despesas||0)-(+f.despesas2||0),(+p.despesas||0)-(+p.despesas2||0),0],['DARF IR',ir(mes).darf,pm?ir(pm).darf:0,0],['Saldo final a retirar',saldo(mes).O,pm?saldo(pm).O:0,1]];
+ $('#dchg').innerHTML=KS.map(([l,a,b,good])=>{const v=pct(+a||0,+b||0),cl=v==null||!good?'':(v*good>0?'up':'dn');return `<div><span class="mut">${l}</span><b>${brl(a)}</b><span class="${cl}">${fp(v)}</span> <span class="mut">vs ${brl(b)}</span></div>`}).join('');
+ const st=[];if(!f.arrecadacao)st.push('Este mês ainda não tem fechamento.');else if(pm&&p.arrecadacao){
+  const ra=pct(f.arrecadacao,p.arrecadacao),ro=pct(f.oficial,p.oficial),rd=pct(f.despesas2,p.despesas2),rs=pct(saldo(mes).O,saldo(pm).O);
+  st.push(`A arrecadação total ${ra>=0?'subiu':'caiu'} ${fp(Math.abs(ra)).replace('+','')} e a parte do Oficial ${ro>=0?'subiu':'caiu'} ${fp(Math.abs(ro)).replace('+','')}.`);
+  st.push(`As despesas do cartório (sem repasses) ${rd>=0?'aumentaram':'diminuíram'} ${fp(Math.abs(rd)).replace('+','')}, passando de ${brl(p.despesas2)} para ${brl(f.despesas2)}.`);
+  st.push(`Com isso, o saldo final a retirar ${rs>=0?'subiu':'caiu'} ${fp(Math.abs(rs)).replace('+','')} (${brl(saldo(pm).O)} → ${brl(saldo(mes).O)}).`)}
+ $('#dstory').innerHTML=st.map(x=>`<li>${esc(x)}</li>`).join('');
+ const a=contas(mes),b=pm?contas(pm):{};let html='';
+ if(Object.keys(a).length&&Object.keys(b).length){const ks=[...new Set([...Object.keys(a),...Object.keys(b)])].map(k=>[k,(a[k]||0)-(b[k]||0),a[k]||0,b[k]||0]).sort((u,v)=>Math.abs(v[1])-Math.abs(u[1])).slice(0,6);
+  html=`<b>O que mais mexeu nas despesas</b><table><tr><th>Categoria</th><th class="n">${MESES[i-1]}</th><th class="n">${MESES[i]}</th><th class="n">Diferença</th></tr>${ks.map(([k,d,x,y])=>`<tr><td>${esc(k)}</td><td class="n">${brl(y)}</td><td class="n">${brl(x)}</td><td class="n ${d>0?'dn':'up'}">${d>0?'+':''}${brl(d)}</td></tr>`).join('')}</table>`}
+ else if(Object.keys(a).length){const ks=Object.entries(a).sort((u,v)=>v[1]-u[1]).slice(0,6),t=Object.values(a).reduce((s,v)=>s+v,0);
+  html=`<b>Maiores despesas do mês</b> <span class="mut">(para ver o que mudou, lance também as despesas de ${pm?MESES[i-1]:'mês anterior'})</span><table><tr><th>Categoria</th><th class="n">Valor</th><th class="n">% das despesas</th></tr>${ks.map(([k,v])=>`<tr><td>${esc(k)}</td><td class="n">${brl(v)}</td><td class="n">${(v/t*100).toLocaleString('pt-BR',{maximumFractionDigits:1})}%</td></tr>`).join('')}</table>`}
+ else html=`<p class="mut">Para o app apontar quais gastos puxaram o resultado, lance as despesas deste mês e do anterior (mande os PDFs).</p>`;
+ $('#ddrv').innerHTML=html;
+ $('#dtab').innerHTML=`<tr><th>Mês</th><th class="n">Arrecadação</th><th class="n">Δ</th><th class="n">Oficial</th><th class="n">Δ</th><th class="n">Despesas cartório</th><th class="n">Δ</th><th class="n">Saldo final</th></tr>`+MESK.map((m,j)=>{const g=fech[m];if(!g||!g.arrecadacao)return '';const q=j?fech[MESK[j-1]]||{}:{};const c=(a,b,s)=>{const v=pct(+a||0,+b||0);return `<td class="n ${v==null?'':(v*s>0?'up':'dn')}">${fp(v)}</td>`};
+  return `<tr class="${m===mes?'sel':''}" data-m="${m}" style="cursor:pointer"><td>${MESES[j]}</td><td class="n">${brl(g.arrecadacao)}</td>${c(g.arrecadacao,q.arrecadacao,1)}<td class="n">${brl(g.oficial)}</td>${c(g.oficial,q.oficial,1)}<td class="n">${brl(g.despesas2)}</td>${c(g.despesas2,q.despesas2,-1)}<td class="n">${brl(saldo(m).O)}</td></tr>`}).join('');
+ drawDash();renderYoY();if(typeof renderResumo==='function')renderResumo()}
+$('#dtab').addEventListener('click',e=>{const tr=e.target.closest('tr[data-m]');if(tr){mes=tr.dataset.m;$('#mes').value=mes;render()}});
+
+const V=(m,k)=>{if(fech[m]&&fech[m].arrecadacao){if(k==='saldoFinal')return saldo(m).O;if(k==='darf')return ir(m).darf;return +fech[m][k]||0}const g=hist[m];return g?(+g[k]||0):null};
+const yrs=()=>[...new Set([...Object.keys(hist),...Object.keys(fech).filter(m=>fech[m].arrecadacao)].map(m=>m.slice(0,4)))].sort().reverse();
+let ya='',yb='',yPick=false;
+function fillYears(){const ys=yrs();if(!ys.length)return;if(!yPick){const y0=mes.slice(0,4);ya=ys.includes(y0)?y0:ys[0];yb=ys.includes(String(+ya-1))?String(+ya-1):(ys.find(y=>y!==ya)||ya)}for(const [id,v] of [['#ya',ya],['#yb',yb]]){const s=$(id),o=ys.map(y=>`<option ${y===v?'selected':''}>${y}</option>`).join('');if(s.innerHTML!==o)s.innerHTML=o;s.value=v}}
+function drawYoY(){const s=$('#ysvg'),W=s.clientWidth,H=s.clientHeight;if(!W)return;const k=$('#ymet').value,ms=MESES.map((n,i)=>String(i+1).padStart(2,'0'));
+ const A=ms.map(x=>V(`${ya}-${x}`,k)),B=ms.map(x=>V(`${yb}-${x}`,k));const mx=Math.max(1,...A,...B)*1.1;
+ const L=W<520?44:64,R=8,T=16,B0=30,cw=(W-L-R)/12,bw=Math.min(24,cw*0.34),y=v=>T+(1-v/mx)*(H-T-B0);
+ let g='';for(let j=0;j<=4;j++){const v=mx*j/4;g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="currentColor" stroke-opacity=".12"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="currentColor" opacity=".6">${kfmt(v)}</text>`}
+ ms.forEach((x,i)=>{const cx=L+cw*i+cw/2;[[B[i],'#9aa8bd',-bw-2,yb],[A[i],k==='oficial'?'#c9a227':'var(--bar2)',2,ya]].forEach(([v,c,dx,yy])=>{if(v==null)return;g+=`<rect x="${cx+dx}" y="${y(v)}" width="${bw}" height="${y(0)-y(v)}" style="fill:${c}" rx="3"><title>${MESES[i]}/${yy}: ${brl(v)}</title></rect>`});
+  g+=`<text x="${cx}" y="${H-10}" text-anchor="middle" font-size="11" fill="currentColor" opacity=".7">${MESES[i].slice(0,3)}</text>`});
+ s.innerHTML=g;$('#yleg').innerHTML=`<span style="--c:#9aa8bd">${yb}</span><span style="--c:${k==='oficial'?'#c9a227':'var(--bar2)'}">${ya}</span>`}
+new ResizeObserver(drawYoY).observe($('#ysvg'));
+function renderYoY(){fillYears();if(!ya)return;const ms=MESES.map((n,i)=>String(i+1).padStart(2,'0'));
+ const rows=ms.map((x,i)=>({i,oa:V(`${ya}-${x}`,'oficial'),ob:V(`${yb}-${x}`,'oficial'),da:V(`${ya}-${x}`,'despesas2'),db:V(`${yb}-${x}`,'despesas2'),sa:V(`${ya}-${x}`,'saldoFinal'),sb:V(`${yb}-${x}`,'saldoFinal')}));
+ const both=rows.filter(r=>r.oa!=null&&r.ob!=null),sum=k=>both.reduce((s,r)=>s+r[k],0);
+ const cl=(v,s)=>v==null?'':(v*s>0?'up':'dn');
+ $('#ytab').innerHTML=`<tr><th>Mês</th><th class="n">Oficial ${ya}</th><th class="n">Oficial ${yb}</th><th class="n">Δ</th><th class="n">Despesas ${ya}</th><th class="n">Despesas ${yb}</th><th class="n">Δ</th><th class="n">Resultado ${ya}</th><th class="n">Resultado ${yb}</th></tr>`+rows.map(r=>{const a=pct(r.oa,r.ob),b=pct(r.da,r.db),f=v=>v==null?'—':brl(v);
+  return `<tr><td>${MESES[r.i]}</td><td class="n">${f(r.oa)}</td><td class="n">${f(r.ob)}</td><td class="n ${cl(a,1)}">${r.oa!=null&&r.ob!=null?fp(a):'—'}</td><td class="n">${f(r.da)}</td><td class="n">${f(r.db)}</td><td class="n ${cl(b,-1)}">${r.da!=null&&r.db!=null?fp(b):'—'}</td><td class="n">${r.oa!=null?brl(r.oa-r.da):'—'}</td><td class="n">${r.ob!=null?brl(r.ob-r.db):'—'}</td></tr>`}).join('')+
+  (both.length?`<tr class="tot"><td>Acumulado (${both.length} meses)</td><td class="n">${brl(sum('oa'))}</td><td class="n">${brl(sum('ob'))}</td><td class="n ${cl(pct(sum('oa'),sum('ob')),1)}">${fp(pct(sum('oa'),sum('ob')))}</td><td class="n">${brl(sum('da'))}</td><td class="n">${brl(sum('db'))}</td><td class="n ${cl(pct(sum('da'),sum('db')),-1)}">${fp(pct(sum('da'),sum('db')))}</td><td class="n">${brl(sum('oa')-sum('da'))}</td><td class="n">${brl(sum('ob')-sum('db'))}</td></tr>`:'');
+ const st=[];
+ if(both.length&&ya!==yb){const po=pct(sum('oa'),sum('ob')),pd=pct(sum('da'),sum('db')),last=MESES[both[both.length-1].i],first=MESES[both[0].i];
+  const ma=(sum('oa')-sum('da'))/sum('oa')*100,mb=(sum('ob')-sum('db'))/sum('ob')*100,pr=pct(sum('oa')-sum('da'),sum('ob')-sum('db'));
+  st.push(`De ${first} a ${last}, a parte do Oficial em ${ya} ficou ${fp(po)} em relação a ${yb}, e as despesas do cartório ${fp(pd)}.`);
+  st.push(po>pd?`A receita cresceu mais que as despesas: o resultado (Oficial − despesas) ficou ${fp(pr)} e a margem foi de ${mb.toFixed(1).replace('.',',')}% para ${ma.toFixed(1).replace('.',',')}% da parte do Oficial.`:`As despesas cresceram mais rápido que a receita: o resultado (Oficial − despesas) ficou ${fp(pr)} e a margem caiu de ${mb.toFixed(1).replace('.',',')}% para ${ma.toFixed(1).replace('.',',')}% da parte do Oficial. Vale olhar folha, benefícios e contratos novos.`);
+  const so=[...both].map(r=>({...r,v:pct(r.oa,r.ob)})).sort((a,b)=>b.v-a.v);
+  st.push(`Melhor mês na comparação: ${MESES[so[0].i]} (Oficial ${fp(so[0].v)}). Mais fraco: ${MESES[so[so.length-1].i]} (${fp(so[so.length-1].v)}).`);
+  const avg=pd,hot=both.map(r=>({...r,v:pct(r.da,r.db)})).filter(r=>r.v-avg>10).sort((a,b)=>b.v-a.v).slice(0,3);
+  for(const r of hot){const m=`${ya}-${String(r.i+1).padStart(2,'0')}`,c=contas(m),top=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];
+   st.push(`As despesas de ${MESES[r.i]} ficaram ${fp(r.v)} acima de ${MESES[r.i]}/${yb}, bem acima da média do ano (${fp(avg)}).`+(top?` A maior categoria nesse mês foi ${top[0]} (${brl(top[1])}).`:` Costuma ser efeito de 13º, férias, rescisões ou compras pontuais; lance as despesas do mês para o app mostrar o motivo.`))}
+  const im=+mes.slice(5)-1;if(mes.slice(0,4)===ya&&im>0){const x=String(im+1).padStart(2,'0'),w=String(im).padStart(2,'0'),a=pct(V(`${ya}-${x}`,'oficial'),V(`${ya}-${w}`,'oficial')),b=pct(V(`${yb}-${x}`,'oficial'),V(`${yb}-${w}`,'oficial'));
+   if(a!=null&&b!=null)st.push(`De ${MESES[im-1]} para ${MESES[im]}, a parte do Oficial variou ${fp(a)} em ${ya}; nos mesmos meses de ${yb} a variação foi ${fp(b)}. `+(Math.abs(a-b)<8?'O movimento é parecido com o do ano anterior, ou seja, parece sazonal.':'É uma variação fora do padrão do ano anterior, então vale entender o que mudou (volume de atos, um ato grande isolado, feriados).'))}
+ }else st.push('Escolha dois anos diferentes para comparar.');
+ $('#ystory').innerHTML=st.map(x=>`<li>${esc(x)}</li>`).join('');drawYoY()}
+for(const id of ['#ya','#yb','#ymet'])$(id).addEventListener('change',()=>{yPick=true;ya=$('#ya').value;yb=$('#yb').value;renderYoY()});
+
+
+
+const LIBS={pdfjs:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',xlsx:'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',pdflib:'https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js'};
+const loaded={};function lib(k){return loaded[k]||(loaded[k]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=LIBS[k];s.onload=()=>ok();s.onerror=()=>no(new Error('não consegui carregar a biblioteca '+k));document.head.appendChild(s)}))}
+const nz=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().trim();
+const brn=s=>{s=String(s).replace(/[R$\s]/g,'');return +s.replace(/\./g,'').replace(',','.')||0};
+let IMP={},regras={},iaKey='';
+async function pdfText(file){await lib('pdfjs');const pj=window.pdfjsLib;pj.GlobalWorkerOptions.workerSrc=LIBS.pdfjs.replace('pdf.min.js','pdf.worker.min.js');
+ const doc=await pj.getDocument({data:await file.arrayBuffer()}).promise;let t='';for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i);const c=await pg.getTextContent();let lastY=null;for(const it of c.items){const y=Math.round(it.transform[5]);t+=(lastY!==null&&Math.abs(y-lastY)>2?'\n':' ')+it.str;lastY=y}t+='\n'}return {t,n:doc.numPages}}
+// ---------- Ocian
+const NUM='-?[\\d.]+,\\d{2}';
+async function lerOcian(files){const fontes={};let periodo=null;
+ for(const f of files){const {t}=await pdfText(f);const m=t.match(/(?:de|Período de)\s+(\d{2}\/\d{2}\/\d{4})\s+até\s+(\d{2}\/\d{2}\/\d{4})/);if(m)periodo=[m[1],m[2]];
+  if(/SELAGEM SELO|Totais por natureza/.test(t)){const tots=[...t.matchAll(new RegExp('Totais por natureza:\\s*\\d+\\s+((?:'+NUM+'\\s+){8}'+NUM+')','g'))].map(x=>x[1]);const secs=[...t.matchAll(/(?:^|\n)\s*(IMÓVEIS|TD E PJ)\s*(?=\n)/g)].map(x=>x[1]);
+   secs.forEach((s,i)=>{if(!tots[i])return;const v=tots[i].trim().split(/\s+/).map(brn);(fontes.selagem=fontes.selagem||{})[s==='IMÓVEIS'?'RI':'TD']={oficial:v[0],carteira:v[2],rc:v[3],im:v[7],total:v[8]}})}
+  else if(/RELATÓRIO DE RECOLHIMENTO/.test(t)){const tipo=/OFICIAL DE REGISTRO DE TÍTULOS/.test(t)?'TD':'RI';const mm=t.match(new RegExp('TOTAL GERAL:[\\s\\S]*?((?:\\$?'+NUM+'\\s+){7}\\$?'+NUM+')'));if(!mm)throw new Error('TOTAL GERAL não encontrado em '+f.name);
+   const v=mm[1].trim().split(/\s+/).map(brn);(fontes.rec=fontes.rec||{})[tipo]={oficial:v[0],carteira:v[2],rc:v[3],im:v[6],total:v[7]}}}
+ const b=fontes.selagem&&fontes.selagem.RI&&fontes.selagem.TD?fontes.selagem:fontes.rec;if(!b||!b.RI||!b.TD)throw new Error('preciso dos totais de RI e de TDPJ (Selagem Selo ou os dois Recolhimentos)');
+ const S=k=>Math.round((b.RI[k]+b.TD[k])*100)/100;const pm=periodo?`${periodo[0].slice(6)}-${periodo[0].slice(3,5)}`:null;
+ return {arrecadacao:S('total'),oficial:S('oficial'),issArrecadado:S('im'),rc:S('rc'),carteira:S('carteira'),periodoMes:pm}}
+// ---------- classificação CBS
+const KW=[['REGULAR',/CORREIO|CABONNET|VIVO|SABESP|ENERGISA|CERTIFICADO|LICENCA OFFICE|KABUM|EXAMES|POSTO|GASOLINA|CERTISIGN/],
+ ['SIMPLES',/RAQUEL BARRA|UNIFORME|CAPSULA|HELP ?TI|COPY CENTER|SOLUSEG|MONITORAMENTO|CONTABILIDADE|TREINAMENTO|OCIAN|PAPELARIA|PAPELAO|INR|BOLETINS|ALTOLIM|SPACECHAT|SONODA|CARREIRA|ALAOR|EPI\b|ENVELOPE|TOALHEIRO|SUPORTE DE PAPEL/],
+ ['SAUDE',/UNIMED|UNIODONTO/],['PESSOAL',/WELLHUB|GYMPASS|PRESENTE|PADARIA|SALGAD|CAFE DA TARDE|MERCADO \(|VIAGEM|CONFRATERNIZ/],
+ ['PF',/ALUGUEL|COLONIA DE FERIAS/],['SEM_NF',/MULTMAQ|FRETE/],['TRIBUTO',/IRRF|GPS|ALVARA|IOF|\bISS\b|DARF|INSS/],['CONTRIB',/ARISP|CUSTEIO|SINOREG/]];
+function classe(r){const d=nz(r.descricao),g=nz(r.grupo),c=nz(r.categoria);if(regras[d])return regras[d];
+ if(g.startsWith('REPASSE'))return /\bISS\b/.test(d)?'TRIBUTO':'REPASSE';if(g.startsWith('REEMB'))return 'REEMB';if(g.includes('PARTICULAR'))return 'PARTIC';
+ if(/UNIMED|UNIODONTO/.test(d))return 'SAUDE';if(c==='SALARIO'||/FERIAS|13[ºO°]|FOLHA|RESCIS/.test(d)&&c!=='BENEFICIOS'||/FGTS/.test(d))return 'FOLHA';if(/^PMA/.test(d))return 'FOLHA';
+ if(c.startsWith('CONTRIBUICAO'))return 'CONTRIB';for(const [k,re] of KW)if(re.test(d))return k;if(c==='ENCARGOS')return 'TRIBUTO';return 'CONFERIR'}
+const NOTA={REGULAR:'Fornecedor do regime regular – crédito cheio',SIMPLES:'Fornecedor do Simples/MEI – crédito só do que vier destacado',SAUDE:'Plano de saúde não obrigatório pela CCT – crédito vedado',PESSOAL:'Uso ou consumo pessoal – crédito vedado',PF:'Pessoa física – sem crédito',SEM_NF:'Sem nota fiscal – sem crédito',TRIBUTO:'Tributo – sem crédito',CONTRIB:'Contribuição associativa/institucional – sem crédito',REPASSE:'Repasse obrigatório – não é compra',REEMB:'Reembolsável: custo do cliente',PARTIC:'Despesa particular',FOLHA:'Folha/benefício pago ao empregado – sem crédito',CONFERIR:'Classificado automaticamente como “a conferir”: confirme a classe'};
+// ---------- despesas
+function linhasDeTabela(rows){const out=[];let hdr=null;for(const r of rows){const cells=r.map(x=>x==null?'':x);const up=cells.map(nz);
+  if(!hdr){const iv=up.findIndex(x=>x==='VALOR'),idsc=up.findIndex(x=>x.startsWith('DESCRI'));if(iv>=0&&idsc>=0)hdr={dia:up.findIndex(x=>x==='DIA'||x==='DATA'),grupo:up.findIndex(x=>x.startsWith('RESPONS')),desc:idsc,valor:iv,cat:up.findIndex(x=>x==='CATEGORIA'),lc:up.findIndex(x=>x.includes('CAIXA'))};continue}
+  const v=cells[hdr.valor],d=cells[hdr.desc];if(!d||v===''||v==null)continue;if(/^(LIVRO|TOTAL|REEMBOLS|DESPESAS PART|REPASSES)/i.test(String(cells[hdr.dia]||d)))continue;
+  const val=typeof v==='number'?v:brn(v);if(!val)continue;let dia=cells[hdr.dia];if(typeof dia==='number'){const dt=new Date(Math.round((dia-25569)*864e5));dia=String(dt.getUTCDate()).padStart(2,'0')+'/'+String(dt.getUTCMonth()+1).padStart(2,'0')}else if(dia instanceof Date){dia=String(dia.getDate()).padStart(2,'0')+'/'+String(dia.getMonth()+1).padStart(2,'0')}else dia=String(dia).slice(0,5);
+  out.push({data:dia,grupo:String(cells[hdr.grupo]||'').trim(),descricao:String(d).trim(),valor:Math.round(val*100)/100,categoria:String(cells[hdr.cat]||'').trim(),livroCaixa:nz(cells[hdr.lc])==='SIM'?'SIM':'NÃO'})}return out}
+async function lerDespXlsx(f){await lib('xlsx');const wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:false});let best=[];
+ for(const n of wb.SheetNames){const rows=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true});const l=linhasDeTabela(rows);if(l.length>best.length)best=l}if(!best.length)throw new Error('não achei a tabela de despesas (colunas DIA, DESCRIÇÃO, VALOR…)');return best}
+async function lerDespPdfIA(f){if(!iaKey)throw new Error('para ler PDF escaneado, cadastre a chave da IA em Configurações, ou envie a planilha .xlsx');await lib('pdflib');
+ const L=window.PDFLib,src=await L.PDFDocument.load(await f.arrayBuffer(),{ignoreEncryption:true}),n=src.getPageCount();let ps=[];const s=$('#pgs').value.trim();
+ if(s){for(const part of s.split(',')){const [a,b]=part.split('-').map(x=>+x.trim());for(let k=a;k<=(b||a);k++)if(k>=1&&k<=n)ps.push(k-1)}}else ps=[...Array(Math.min(4,n))].map((_,i)=>n-Math.min(4,n)+i);
+ const d=await L.PDFDocument.create();(await d.copyPages(src,ps)).forEach(x=>d.addPage(x));const b64=await d.saveAsBase64();
+ const prompt='Estas páginas trazem a tabela "DESPESAS - MÊS" de um cartório, com as colunas DIA, RESPONSÁVEL, DESCRIÇÃO/REFERENTE, VALOR, PAGAMENTO, CATEGORIA, LIVRO-DIÁRIO e LIVRO CAIXA, e no fim os totais. Transcreva TODAS as linhas da tabela, sem pular nenhuma. Responda só com JSON, sem texto antes ou depois, no formato {"linhas":[{"data":"dd/mm","grupo":"CARTÓRIO|REPASSES|REEMBOLSÁVEIS|DESPESAS PARTICULAR","descricao":"...","valor":1234.56,"categoria":"...","livroCaixa":"SIM|NÃO"}],"totais":{"livroCaixa":0,"totalDespesaCartorio":0,"reembolsaveis":0,"despesasParticular":0,"repasses":0,"totalGastosCartorio":0,"total":0}}. Valores como número com ponto decimal. Se um total não aparecer, use null.';
+ const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'x-api-key':iaKey,'anthropic-version':'2023-06-01','content-type':'application/json','anthropic-dangerous-direct-browser-access':'true'},
+  body:JSON.stringify({model:'claude-sonnet-5-5',max_tokens:32000,messages:[{role:'user',content:[{type:'document',source:{type:'base64',media_type:'application/pdf',data:b64}},{type:'text',text:prompt}]}]})});
+ const j=await r.json();if(!r.ok)throw new Error('IA: '+((j.error&&j.error.message)||r.status));const txt=(j.content||[]).map(c=>c.text||'').join('');const js=JSON.parse(txt.slice(txt.indexOf('{'),txt.lastIndexOf('}')+1));
+ IMP.despTotais=js.totais;return (js.linhas||[]).map(x=>({data:String(x.data||''),grupo:String(x.grupo||''),descricao:String(x.descricao||''),valor:+x.valor||0,categoria:String(x.categoria||''),livroCaixa:nz(x.livroCaixa)==='SIM'?'SIM':'NÃO'}))}
+// ---------- condução / reembolsáveis
+async function lerTotal(files){const out=[];for(const f of files){const {t}=await pdfText(f);const tot=[...t.matchAll(/TOTAL[^\n\d]{0,40}?R?\$?\s*([\d.]+,\d{2})/gi)].map(m=>brn(m[1]));
+  const all=[...t.matchAll(/([\d.]+,\d{2})/g)].map(m=>brn(m[1]));out.push({nome:f.name,valor:tot.length?tot[tot.length-1]:(all.length?Math.max(...all):0),achou:tot.length>0})}return out}
+// ---------- UI
+function setRes(id,html){document.querySelector(`#${id} .res`).innerHTML=html}
+async function receber(k,files){files=[...files];if(!files.length)return;const id={ocian:'s-ocian',desp:'s-desp',cond:'s-cond',reemb:'s-reemb'}[k];setRes(id,'<span class="mut">Lendo…</span>');
+ try{if(k==='ocian'){const o=await lerOcian(files);IMP.ocian=o;setRes(id,`<ul class="files"><li>Arrecadação total<b>${brl(o.arrecadacao)}</b></li><li>Parte do Oficial<b>${brl(o.oficial)}</b></li><li>ISS arrecadado (IM)<b>${brl(o.issArrecadado)}</b></li><li>SINOREG (R.C.)<b>${brl(o.rc)}</b></li><li>IPESP (Carteira)<b>${brl(o.carteira)}</b></li></ul>`+(o.periodoMes&&o.periodoMes!==mes?`<p class="bad">Atenção: o relatório é de ${esc(o.periodoMes)} e o mês escolhido é ${esc(mes)}.</p>`:''))}
+  else if(k==='desp'){const f=files[0];IMP.despTotais=null;const linhas=/\.pdf$/i.test(f.name)?await lerDespPdfIA(f):await lerDespXlsx(f);
+   IMP.desp=linhas.map((r,i)=>{const cat=classe(r);return {...r,cat,nota:NOTA[cat],mes,ord:i,cbsNota:0,paginas:'',descricao:r.descricao,fornecedor:r.descricao,descricao2:r.categoria}});
+   const sum=fn=>IMP.desp.filter(fn).reduce((s,x)=>s+x.valor,0),tot=sum(()=>true),semRep=sum(x=>!nz(x.grupo).startsWith('REPASSE')),lc=sum(x=>x.livroCaixa==='SIM'),conf=IMP.desp.filter(x=>x.cat==='CONFERIR').length;
+   IMP.despSum={despesas:tot,despesas2:semRep,livroCaixa:lc};const T=IMP.despTotais;
+   const chk=(a,b,l)=>b==null?'':`<li>${l} no relatório<b class="${Math.abs(a-b)<0.05?'ok':'bad'}">${brl(b)} ${Math.abs(a-b)<0.05?'✓':'≠'}</b></li>`;
+   setRes(id,`<ul class="files"><li>Lançamentos<b>${IMP.desp.length}</b></li><li>Despesas + repasses<b>${brl(tot)}</b></li><li>Despesas do cartório<b>${brl(semRep)}</b></li><li>Livro-caixa<b>${brl(lc)}</b></li>${T?chk(tot,T.total,'Total')+chk(lc,T.livroCaixa,'Livro-caixa')+chk(semRep,T.totalGastosCartorio,'Gastos cartório'):''}<li>A conferir (CBS)<b>${conf}</b></li></ul>`)}
+  else{const r=await lerTotal(files);IMP[k]=r;setRes(id,`<ul class="files">${r.map((x,i)=>`<li><span>${esc(x.nome)}${x.achou?'':' <span class="bad">(total não identificado)</span>'}</span><input data-k="${k}" data-i="${i}" class="tv" value="${fmtN(x.valor)}" inputmode="decimal" style="width:130px;min-height:34px;text-align:right"></li>`).join('')}<li>Soma<b>${brl(r.reduce((s,x)=>s+x.valor,0))}</b></li></ul>`)}}
+ catch(x){setRes(id,`<span class="bad">Erro: ${esc(x.message||x)}</span>`)}renderResumo()}
+const fmtN2=v=>(+v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});const fmtN=fmtN2;
+function novoFech(){const o={};if(IMP.ocian){o.arrecadacao=IMP.ocian.arrecadacao;o.oficial=IMP.ocian.oficial;o.issArrecadado=IMP.ocian.issArrecadado}
+ if(IMP.despSum)Object.assign(o,IMP.despSum);if(IMP.cond)o.conducao=IMP.cond.reduce((s,x)=>s+x.valor,0);if(IMP.reemb)o.reembolsaveis=IMP.reemb.reduce((s,x)=>s+x.valor,0);for(const k in o)o[k]=Math.round(o[k]*100)/100;return o}
+function renderResumo(){const o=novoFech(),L={arrecadacao:'Arrecadação total',oficial:'Parte do Oficial',issArrecadado:'ISS arrecadado',conducao:'Condução',reembolsaveis:'Reembolsáveis',despesas:'Despesas + repasses',despesas2:'Despesas do cartório',livroCaixa:'Livro-caixa'};
+ $('#ires').innerHTML=Object.keys(L).map(k=>`<div><span class="mut">${L[k]}</span><div><b>${k in o?brl(o[k]):'—'}</b>${fech[mes]&&k in o&&fech[mes][k]&&Math.abs(fech[mes][k]-o[k])>0.05?` <span class="mut">(hoje: ${brl(fech[mes][k])})</span>`:''}</div></div>`).join('');
+ const iss=IMP.desp&&IMP.desp.find(x=>/^ISS\D{0,6}(\d{2})\/(\d{4})/.test(x.descricao.toUpperCase()));const w=[];if(iss){const m=iss.descricao.match(/(\d{2})\/(\d{4})/);w.push(`O ISS de ${m[1]}/${m[2]} (${brl(iss.valor)}) também será gravado como “ISS pago” daquele mês.`)}
+ if(fech[mes]&&fech[mes].arrecadacao)w.push(`${MESES[+mes.slice(5)-1]} já tem fechamento: os valores acima vão substituir os atuais.`);$('#iwarn').hidden=!w.length;$('#iwarn').textContent=w.join(' ');
+ $('#igo').disabled=!Object.keys(o).length;$('#imptit').textContent=`Importar relatórios de ${MESES[+mes.slice(5)-1]}/${mes.slice(0,4)}`}
+$('#t-imp').addEventListener('change',e=>{if(e.target.matches('input[type=file][data-k]'))receber(e.target.dataset.k,e.target.files).then(()=>{e.target.value=''});if(e.target.matches('.tv')){IMP[e.target.dataset.k][+e.target.dataset.i].valor=num(e.target.value);renderResumo()}
+ if(e.target.matches('input[data-k=desp]'))0});
+$('#t-imp').addEventListener('input',e=>{if(e.target.matches('#s-desp input[type=file]'))0});
+$('#s-desp').addEventListener('click',()=>{$('#pgsel').hidden=false},{once:true});
+for(const ev of ['dragover','dragenter'])$('#t-imp').addEventListener(ev,e=>{const d=e.target.closest('.drop');if(d){e.preventDefault();d.classList.add('on')}});
+$('#t-imp').addEventListener('dragleave',e=>{const d=e.target.closest('.drop');if(d)d.classList.remove('on')});
+$('#t-imp').addEventListener('drop',e=>{const d=e.target.closest('.drop');if(!d)return;e.preventDefault();d.classList.remove('on');const inp=d.querySelector('input');if(inp.dataset.k)receber(inp.dataset.k,e.dataTransfer.files)});
+$('#t-imp').addEventListener('keydown',e=>{if(e.target.matches('.drop')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.target.querySelector('input').click()}});
+$('#igo').addEventListener('click',async()=>{if(need())return;const o=novoFech();if(!Object.keys(o).length)return;const b=$('#igo');b.disabled=true;b.textContent='Gravando…';
+ try{const ops=[{path:'fech/'+mes,data:{...o,mes},merge:true}];
+  if(IMP.desp){const s=await db.collection('desp').where('mes','==',mes).get();s.forEach(d=>ops.push({path:'desp/'+d.id,del:true}));IMP.desp.forEach((x,i)=>{const {descricao2,...d}=x;ops.push({path:`desp/${mes}-${String(i).padStart(3,'0')}`,data:{...d,descricao:descricao2||'',fornecedor:x.fornecedor}})});
+   const iss=IMP.desp.find(x=>/^ISS\D{0,6}(\d{2})\/(\d{4})/.test(x.fornecedor.toUpperCase()));if(iss){const m=iss.fornecedor.match(/(\d{2})\/(\d{4})/);ops.push({path:`fech/${m[2]}-${m[1]}`,data:{issPago:iss.valor,mes:`${m[2]}-${m[1]}`},merge:true})}}
+  ops.push({path:'status/'+mes,data:{mes,status:'processado',em:new Date().toISOString()},merge:true});await commitOps(ops);
+  await db.collection('importacoes').add({em:new Date().toISOString(),arquivo:['ocian','desp','cond','reemb'].filter(k=>IMP[k]).map(k=>({ocian:'Ocian',desp:'Despesas',cond:'Condução',reemb:'Reembolsáveis'})[k]).join(', '),descricao:'Relatórios do mês',meses:[mes],despesas:(IMP.desp||[]).length,por:(auth.currentUser||{}).email||''});
+  IMP={};for(const s of ['s-ocian','s-desp','s-cond','s-reemb'])setRes(s,'');toast('Fechamento gravado');renderResumo()}catch(x){toast('Erro: '+x.message)}b.disabled=false;b.textContent='Gravar fechamento'});
+$('#fia').addEventListener('submit',async e=>{e.preventDefault();if(need())return;const k=$('#iakey').value.trim();try{await db.doc('segredos/ia').set({chave:k});$('#iakey').value='';toast('Chave salva')}catch(x){toast('Erro: '+x.message)}});
+
+let logs=[],pac=null;
+const FB_CHUNK=400;
+async function commitOps(ops){for(let i=0;i<ops.length;i+=FB_CHUNK){const b=db.batch();for(const o of ops.slice(i,i+FB_CHUNK)){const r=db.doc(o.path);o.del?b.delete(r):b.set(r,o.data,o.merge?{merge:true}:{})}await b.commit()}}
+function lerPacote(file){const rd=new FileReader();rd.onload=()=>{try{const p=JSON.parse(rd.result);if(p.tipo!=='fechamento-geral-mensal')throw new Error('este arquivo não é um pacote do Fechamento Geral Mensal');pac={p,nome:file.name};
+  const fm=Object.keys(p.fech||{}),dm=[...new Set((p.desp||[]).map(x=>x.mes))];
+  $('#pprev').innerHTML=`<b>${esc(file.name)}</b><br>${p.descricao?esc(p.descricao)+'<br>':''}Fechamento: ${fm.length?esc(fm.map(m=>MESES[+m.slice(5)-1]+'/'+m.slice(0,4)).join(', ')):'—'} · Despesas: ${(p.desp||[]).length} lançamentos${dm.length?' ('+esc(dm.join(', '))+')':''} · Histórico: ${Object.keys(p.hist||{}).length} meses${p.config?' · Configurações':''}${(p.substituirDespesasDosMeses||[]).length?'<br>As despesas já lançadas em '+esc(p.substituirDespesasDosMeses.join(', '))+' serão substituídas.':''}`;$('#pgo').hidden=false}catch(x){pac=null;$('#pgo').hidden=true;$('#pprev').textContent='Erro: '+x.message}};rd.readAsText(file)}
+$('#pfile').addEventListener('change',e=>{if(e.target.files[0])lerPacote(e.target.files[0])});
+$('#pdrop').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('#pfile').click()}});
+$('#pdrop').addEventListener('dragover',e=>{e.preventDefault();$('#pdrop').classList.add('on')});$('#pdrop').addEventListener('dragleave',()=>$('#pdrop').classList.remove('on'));
+$('#pdrop').addEventListener('drop',e=>{e.preventDefault();$('#pdrop').classList.remove('on');if(e.dataTransfer.files[0])lerPacote(e.dataTransfer.files[0])});
+$('#pgo').addEventListener('click',async()=>{if(!pac||need())return;const p=pac.p,b=$('#pgo');b.disabled=true;b.textContent='Gravando…';
+ try{const ops=[];for(const m of p.substituirDespesasDosMeses||[]){const s=await db.collection('desp').where('mes','==',m).get();s.forEach(d=>ops.push({path:'desp/'+d.id,del:true}))}
+  for(const [m,d] of Object.entries(p.fech||{}))ops.push({path:'fech/'+m,data:{...d,mes:m},merge:true});
+  for(const [m,d] of Object.entries(p.hist||{}))ops.push({path:'hist/'+m,data:{...d,mes:m}});
+  for(const x of p.desp||[]){const {id,...d}=x;ops.push({path:'desp/'+id,data:d})}
+  if(p.config)ops.push({path:'config/geral',data:p.config,merge:true});
+  for(const m of Object.keys(p.fech||{}))ops.push({path:'status/'+m,data:{mes:m,status:'processado',em:new Date().toISOString()},merge:true});
+  await commitOps(ops);
+  await db.collection('importacoes').add({em:new Date().toISOString(),arquivo:pac.nome,descricao:p.descricao||'',meses:Object.keys(p.fech||{}),despesas:(p.desp||[]).length,por:(auth.currentUser||{}).email||''});
+  toast('Pacote gravado');$('#pprev').textContent='Pacote gravado com sucesso.';pac=null;b.hidden=true;$('#pfile').value=''}catch(x){toast('Erro: '+x.message);$('#pprev').textContent='Erro ao gravar: '+x.message}
+ b.disabled=false;b.textContent='Gravar no app'});
+function renderImp(){renderResumo();$('#tlog').innerHTML=`<tr><th>Data</th><th>Arquivo</th><th>Meses</th><th class="n">Despesas</th><th>Por</th></tr>`+(logs.length?logs.map(x=>`<tr><td>${esc(new Date(x.em).toLocaleString('pt-BR'))}</td><td>${esc(x.arquivo)}<div class="mut">${esc(x.descricao)}</div></td><td>${esc((x.meses||[]).join(', '))}</td><td class="n">${esc(x.despesas)}</td><td>${esc(x.por)}</td></tr>`).join(''):'<tr><td colspan="5" class="mut">Nenhuma importação ainda.</td></tr>')}
+
+$('nav.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;for(const x of document.querySelectorAll('nav.tabs button'))x.setAttribute('aria-selected',x===b);for(const s of document.querySelectorAll('main section'))s.hidden=s.id!=='t-'+b.dataset.t;location.hash=b.dataset.t});
+const h=location.hash.slice(1);if(['dash','fech','ir','desp','cfg','imp'].includes(h))document.querySelector(`nav.tabs [data-t=${h}]`).click();
+$('#mes').addEventListener('change',e=>{mes=e.target.value;try{localStorage.setItem('fgm-mes',mes)}catch(x){}render()});
+$('#tano').addEventListener('click',e=>{const tr=e.target.closest('tr[data-m]');if(tr){mes=tr.dataset.m;$('#mes').value=mes;render()}});
+$('#fcat').addEventListener('change',render);$('#fbus').addEventListener('input',render);
+const need=()=>{if(!db){toast('Sem conexão com o banco de dados — não foi salvo.');return true}};
+$('#ffech').addEventListener('submit',async e=>{e.preventDefault();if(need())return;const fd=new FormData(e.target),o={...(fech[mes]||{}),mes};for(const [k] of F)o[k]=num(fd.get(k));o.obs=String(fd.get('obs')||'');
+ try{await db.doc('fech/'+mes).set(o);$('#fsaved').textContent='Salvo';toast('Mês salvo')}catch(x){toast('Erro ao salvar: '+x.message)}});
+$('#fnova').addEventListener('submit',async e=>{e.preventDefault();if(need())return;const fd=new FormData(e.target),o={mes,data:String(fd.get('data')),fornecedor:String(fd.get('fornecedor')),descricao:String(fd.get('descricao')),valor:num(fd.get('valor')),cat:String(fd.get('cat')),cbsNota:num(fd.get('cbsNota')),nota:'Lançado manualmente',paginas:''};
+ try{await db.collection('desp').add(o);e.target.reset();toast('Despesa adicionada')}catch(x){toast('Erro: '+x.message)}});
+$('#tdesp').addEventListener('change',async e=>{if(!e.target.matches('.selcat')||need())return;try{await db.doc('desp/'+e.target.dataset.id).update({cat:e.target.value});const x=desp.find(y=>y.id===e.target.dataset.id);if(x){const k=nz(x.fornecedor);await db.doc('config/regras').set({[k]:e.target.value},{merge:true})}toast('Classe alterada — vou lembrar nos próximos meses')}catch(x){toast('Erro: '+x.message)}});
+let pend=null;$('#tdesp').addEventListener('click',async e=>{const b=e.target.closest('.del');if(!b||need())return;if(pend!==b.dataset.id){pend=b.dataset.id;b.textContent='Confirmar';return}pend=null;try{await db.doc('desp/'+b.dataset.id).delete();toast('Excluída')}catch(x){toast('Erro: '+x.message)}});
+$('#fcfg').addEventListener('submit',async e=>{e.preventDefault();if(need())return;const fd=new FormData(e.target);const o={aliqCBS:num(fd.get('aliqCBS')),redSaude:num(fd.get('redSaude')),cct:fd.get('cct'),baseDeb:fd.get('baseDeb'),aliqIR:num(fd.get('aliqIR')),cbsIR:fd.get('cbsIR'),inss:num(fd.get('inss')),deducao:num(fd.get('deducao'))};
+ try{await db.doc('config/geral').set(o);toast('Configurações salvas')}catch(x){toast('Erro: '+x.message)}});
+render();
+
+const firebaseConfig=/*FIREBASE_CONFIG*/{apiKey:"AIzaSyA4XnNVKLnLrZfTLzUVGXUeGzECxrHdR_Q",authDomain:"fechamento-geral-mensal.firebaseapp.com",projectId:"fechamento-geral-mensal",storageBucket:"fechamento-geral-mensal.firebasestorage.app",messagingSenderId:"300210172190",appId:"1:300210172190:web:80931144cde20cd551990f"}/*FIM*/;
+firebase.initializeApp(firebaseConfig);const auth=firebase.auth();db=firebase.firestore();
+let unsubs=[];
+$('#flogin').addEventListener('submit',async e=>{e.preventDefault();const fd=new FormData(e.target);$('#lerr').textContent='';try{await auth.signInWithEmailAndPassword(String(fd.get('email')).trim(),String(fd.get('senha')))}catch(x){$('#lerr').textContent=/wrong|invalid|user-not-found/i.test(x.code||'')?'E-mail ou senha incorretos.':'Não foi possível entrar: '+(x.message||x)}});
+$('#esqueci').addEventListener('click',async()=>{const em=$('#flogin [name=email]').value.trim();if(!em){$('#lerr').textContent='Digite seu e-mail acima e clique de novo.';return}try{await auth.sendPasswordResetEmail(em);$('#lerr').textContent='Enviamos um link para redefinir a senha.'}catch(x){$('#lerr').textContent='Erro: '+(x.message||x)}});
+$('#sair').addEventListener('click',()=>auth.signOut());
+auth.onAuthStateChanged(u=>{unsubs.forEach(f=>f());unsubs=[];$('#login').style.display=u?'none':'grid';if(!u)return;$('#whoem').textContent=u.email;
+ let got=0;const tm=setTimeout(()=>{if(got<3)$('#status').textContent='Os dados ainda não chegaram — a conexão pode estar lenta.'},10000);
+ const done=()=>{if(++got>=3){clearTimeout(tm);$('#status').textContent=''}};const err=x=>{clearTimeout(tm);$('#status').textContent=x.code==='permission-denied'?'Seu e-mail ainda não tem acesso a este app. Peça para liberar nas regras do Firebase.':'Erro ao ler os dados: '+x.message};
+ unsubs.push(db.collection('importacoes').orderBy('em','desc').limit(50).onSnapshot(s=>{logs=s.docs.map(d=>d.data());renderImp()},()=>{}));
+ unsubs.push(db.doc('config/regras').onSnapshot(s=>{regras=s.exists?s.data():{}},()=>{}));
+ unsubs.push(db.doc('segredos/ia').onSnapshot(s=>{iaKey=s.exists?(s.data().chave||''):'';$('#iast').textContent=iaKey?'Chave cadastrada ✓':'Sem chave'},()=>{}));
+ unsubs.push(db.collection('hist').onSnapshot(s=>{hist={};for(const d of s.docs)hist[d.id]=d.data();render()},()=>{}));
+ unsubs.push(db.collection('fech').onSnapshot(s=>{fech={};for(const d of s.docs)fech[d.id]=d.data();if(!s.metadata.fromCache)done();render()},err));
+ unsubs.push(db.collection('desp').onSnapshot(s=>{desp=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.ord??1e9)-(b.ord??1e9));if(!s.metadata.fromCache)done();render()},err));
+ unsubs.push(db.doc('config/geral').onSnapshot(s=>{if(s.exists)cfg={...cfg,...s.data()};if(!s.metadata.fromCache)done();render()},err))});
+
+}
+</script></body></html>
