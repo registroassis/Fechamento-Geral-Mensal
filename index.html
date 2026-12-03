@@ -75,17 +75,18 @@ label.f{display:grid;gap:4px;font-size:13px;color:var(--mut)}
 .seg{display:flex;flex-wrap:wrap;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:4px}.seg button{background:transparent;color:var(--mut);min-height:38px;padding:6px 12px}.seg button[aria-selected=true]{background:var(--navy);color:#fff}
 .tot4{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}.tot4 div{border-left:3px solid var(--gold);padding:2px 10px}.tot4 span{font-size:12px;color:var(--mut);display:block}.tot4 b{font-size:18px;font-variant-numeric:tabular-nums}
 .catg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:2px 18px;margin-top:12px;font-size:13px}.catg div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dotted var(--line);padding:3px 0}.catg b{font-variant-numeric:tabular-nums;font-weight:600}
-.plan-wrap{overflow:auto;max-height:72vh;margin-top:10px;border:1px solid var(--line);border-radius:8px}
-table.plan{font-size:13px;width:max-content;min-width:100%}.plan th{position:sticky;top:0;background:var(--card);z-index:1;padding:6px;border-bottom:2px solid var(--line)}.plan td{padding:1px 2px;border-bottom:1px solid var(--line);vertical-align:middle}
-.plan input,.plan select{min-height:32px;padding:3px 6px;font-size:13px;border-radius:4px;border-color:transparent;background:transparent;width:100%}.plan input:hover,.plan select:hover{border-color:var(--line)}.plan input:focus,.plan select:focus{background:var(--bg);border-color:var(--gold)}
-.plan .w-dia{width:62px}.plan .w-gr{width:150px}.plan .w-desc{width:300px}.plan .w-val{width:110px;text-align:right;font-variant-numeric:tabular-nums}.plan .w-pag{width:170px}.plan .w-cat{width:210px}.plan .w-sn{width:68px}.plan .w-sub{width:210px}.plan .w-dre{width:190px}.plan .w-cbs{width:170px}
-.plan tr.dsep td{border-top:2px solid var(--line)}.plan tr.saving{opacity:.6}.plan tr.novo td{background:light-dark(#fffaf0,#16243c)}.plan td.x button{min-height:30px;padding:2px 8px;font-size:12px}
+.plan-wrap{overflow-y:auto;overflow-x:auto;max-height:74vh;margin-top:10px;border:1px solid var(--line);border-radius:8px}
+table.plan{font-size:12px;width:100%;min-width:980px;table-layout:fixed}.plan th{position:sticky;top:0;background:var(--card);z-index:1;padding:6px 3px;border-bottom:2px solid var(--line);font-size:11px;white-space:normal;line-height:1.15;vertical-align:bottom}.plan td{padding:1px;border-bottom:1px solid var(--line);vertical-align:middle;overflow:hidden}
+.plan input,.plan select{min-height:30px;padding:2px 4px;font-size:12px;border-radius:4px;border:1px solid transparent;background:transparent;width:100%;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}.plan select{appearance:none;-webkit-appearance:none;cursor:pointer}.plan input:hover,.plan select:hover{border-color:var(--line)}.plan input:focus,.plan select:focus{background:var(--bg);border-color:var(--gold);outline:none}
+.plan .w-val{text-align:right;font-variant-numeric:tabular-nums}.plan .w-sn{text-align:center;text-align-last:center}.plan .w-sn.nao{color:var(--mut)}
+.plan tr.dsep td{border-top:2px solid var(--line)}.plan tr.saving{opacity:.6}.plan tr.novo td{background:light-dark(#fffaf0,#16243c)}.plan td.x{white-space:nowrap;text-align:center}.plan td.x button{min-height:26px;padding:0 5px;font-size:12px;border:0}
+body.wide main{max-width:none;padding-inline:14px}body.wide #p-plan>.card{padding:10px}
 .plan tfoot td{position:sticky;bottom:0;background:var(--card);font-weight:800;padding:6px;border-top:2px solid var(--ink)}
 tr.cat td{font-weight:800;background:light-dark(#f3f5f8,#16243c)}tr.sub td:first-child{padding-left:26px}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <div id="login"><form id="flogin"><div class="brand">Registro Assis · Financeiro</div><h1>Fechamento Geral Mensal</h1><label class="f">E-mail<input type="email" name="email" autocomplete="username" required></label><label class="f">Senha<input type="password" name="senha" autocomplete="current-password" required></label><span class="err" id="lerr"></span><button>Entrar</button><button type="button" class="ghost" id="esqueci">Esqueci a senha</button></form></div>
 <header class="top">
- <div class="brand">Registro Assis · Financeiro <span style="opacity:.5">v4</span></div>
+ <div class="brand">Registro Assis · Financeiro <span style="opacity:.5">v5</span></div>
  <div class="row" style="justify-content:space-between"><h1>Fechamento Geral Mensal</h1>
   <div class="row"><span class="who"><span id="whoem"></span><button type="button" id="sair">Sair</button></span><label class="row" style="color:#c9d6e8;font-size:14px">Mês <select id="mes" aria-label="Mês"></select></label></div></div>
  <div class="kpis" id="kpis"></div>
@@ -420,7 +421,7 @@ $('#pgo').addEventListener('click',async()=>{if(!pac||need())return;const p=pac.
  b.disabled=false;b.textContent='Gravar no app'});
 function renderImp(){renderResumo();$('#tlog').innerHTML=`<tr><th>Data</th><th>Arquivo</th><th>Meses</th><th class="n">Despesas</th><th>Por</th></tr>`+(logs.length?logs.map(x=>`<tr><td>${esc(new Date(x.em).toLocaleString('pt-BR'))}</td><td>${esc(x.arquivo)}<div class="mut">${esc(x.descricao)}</div></td><td>${esc((x.meses||[]).join(', '))}</td><td class="n">${esc(x.despesas)}</td><td>${esc(x.por)}</td></tr>`).join(''):'<tr><td colspan="5" class="mut">Nenhuma importação ainda.</td></tr>')}
 
-$('nav.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;for(const x of document.querySelectorAll('nav.tabs button'))x.setAttribute('aria-selected',x===b);for(const s of document.querySelectorAll('main section'))s.hidden=s.id!=='t-'+b.dataset.t;location.hash=b.dataset.t});
+$('nav.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;for(const x of document.querySelectorAll('nav.tabs button'))x.setAttribute('aria-selected',x===b);for(const s of document.querySelectorAll('main section'))s.hidden=s.id!=='t-'+b.dataset.t;location.hash=b.dataset.t;document.body.classList.toggle('wide',b.dataset.t==='desp')});
 const h=location.hash.slice(1);if(['dash','fech','ir','desp','cfg','imp'].includes(h))document.querySelector(`nav.tabs [data-t=${h}]`).click();
 $('#mes').addEventListener('change',e=>{mes=e.target.value;try{localStorage.setItem('fgm-mes',mes)}catch(x){}render()});
 $('#tano').addEventListener('click',e=>{const tr=e.target.closest('tr[data-m]');if(tr){mes=tr.dataset.m;$('#mes').value=mes;render()}});
@@ -443,29 +444,29 @@ function totMes(m){const L=despMes(m),t={n:L.length,gr:{},cat:{},total:0,d2:0,lc
  for(const x of L){const v=+x.valor||0;t.total+=v;t.gr[x.grupo]=(t.gr[x.grupo]||0)+v;if(x.grupo!=='REPASSES')t.d2+=v;if(x.livroCaixa==='SIM')t.lc+=v;if(x.livroDiario==='SIM')t.ld+=v;if(x.categoria)t.cat[x.categoria]=(t.cat[x.categoria]||0)+v}
  for(const k of ['total','d2','lc','ld'])t[k]=r2(t[k]);return t}
 const opt=(arr,v,blank)=>(blank?'<option value=""></option>':'')+[...arr,...(v&&!arr.includes(v)?[v]:[])].map(o=>`<option ${o===v?'selected':''}>${esc(o)}</option>`).join('');
-const optCat=v=>Object.entries(CATS).map(([k,l])=>`<option value="${k}" ${k===v?'selected':''}>${esc(l)}</option>`).join('');
+const optCat=v=>Object.entries(CATS).map(([k,l])=>`<option value="${k}" ${k===v?'selected':''}>${esc(l.split(' – ')[0])}</option>`).join('');
 function subsDe(c){return (listas.subcategorias||{})[c]||[]}
 function linhaPlan(x,prev){const sep=prev&&ordData(prev)!==ordData(x)?' dsep':'';
- const sel=(f,arr,blank,cls)=>`<select class="${cls}" data-f="${f}" aria-label="${f}">${opt(arr,x[f]||'',blank)}</select>`;
+ const sel=(f,arr,blank,cls)=>`<select class="${cls}${cls==='w-sn'&&x[f]==='NÃO'?' nao':''}" data-f="${f}" aria-label="${f}" title="${esc(x[f]||'')}">${opt(arr,x[f]||'',blank)}</select>`;
  return `<tr data-id="${esc(x.id)}" class="${sep}${x.id===novoId?' novo':''}">
  <td><input class="w-dia" data-f="data" value="${esc(x.data)}" aria-label="Dia"></td>
  <td>${sel('grupo',GR,false,'w-gr')}</td>
- <td><input class="w-desc" data-f="descricao" list="dl-desc" value="${esc(x.descricao)}" aria-label="Descrição / referente"></td>
+ <td><input class="w-desc" data-f="descricao" list="dl-desc" value="${esc(x.descricao)}" title="${esc(x.descricao)}" aria-label="Descrição / referente"></td>
  <td><input class="w-val" data-f="valor" inputmode="decimal" value="${x.valor?fmtN(x.valor):''}" aria-label="Valor"></td>
  <td>${sel('pagamento',listas.pagamentos,true,'w-pag')}</td>
  <td>${sel('categoria',listas.categorias,true,'w-cat')}</td>
  <td>${sel('livroDiario',SN,false,'w-sn')}</td><td>${sel('livroCaixa',SN,false,'w-sn')}</td><td>${sel('compras',SN,false,'w-sn')}</td><td>${sel('manutencao',SN,false,'w-sn')}</td>
- <td><input class="w-sub" data-f="subcategoria" list="dl-s-${listas.categorias.indexOf(x.categoria)}" value="${esc(x.subcategoria)}" aria-label="Subcategoria"></td>
+ <td><input class="w-sub" data-f="subcategoria" list="dl-s-${listas.categorias.indexOf(x.categoria)}" value="${esc(x.subcategoria)}" title="${esc(x.subcategoria)}" aria-label="Subcategoria"></td>
  <td>${sel('dre',listas.dre,true,'w-dre')}</td>
- <td><select class="w-cbs" data-f="cat" aria-label="Classe CBS">${optCat(x.cat)}</select></td>
- <td class="x"><button type="button" class="ghost dup" title="Duplicar linha" aria-label="Duplicar linha">⧉</button> <button type="button" class="ghost del" aria-label="Excluir linha">Excluir</button></td></tr>`}
+ <td><select class="w-cbs" data-f="cat" aria-label="Classe CBS" title="${esc(CATS[x.cat]||'')}">${optCat(x.cat)}</select></td>
+ <td class="x"><button type="button" class="ghost dup" title="Duplicar linha" aria-label="Duplicar linha">⧉</button> <button type="button" class="ghost del" title="Excluir linha" aria-label="Excluir linha">✕</button></td></tr>`}
 function renderPlanTabela(){const L=despMes(mes),fg=$('#pgr').value,fc=$('#pfc').value,fb=nz($('#pbus').value);
  const V=L.filter(x=>(!fg||x.grupo===fg)&&(!fc||x.categoria===fc)&&(!fb||nz(x.descricao+' '+(x.subcategoria||'')).includes(fb)));
  const descs=[...new Set(desp.map(x=>x.descricao).filter(Boolean))].sort();
  const dls=`<datalist id="dl-desc">${descs.map(d=>`<option value="${esc(d)}">`).join('')}</datalist>`+listas.categorias.map((c,i)=>`<datalist id="dl-s-${i}">${subsDe(c).map(s=>`<option value="${esc(s)}">`).join('')}</datalist>`).join('')+`<datalist id="dl-s--1">${Object.values(listas.subcategorias||{}).flat().map(s=>`<option value="${esc(s)}">`).join('')}</datalist>`;
- $('#tplan').innerHTML=`<thead><tr><th>Dia</th><th>Responsável</th><th>Descrição / referente</th><th class="n">Valor</th><th>Pagamento</th><th>Categoria</th><th>Livro-diário</th><th>Livro-caixa</th><th>Compras</th><th>Manutenção / reparo</th><th>Subcategoria</th><th>Classificação DRE</th><th>Classe CBS</th><th></th></tr></thead>
+ $('#tplan').innerHTML=`<colgroup><col style="width:4%"><col style="width:7.8%"><col style="width:22%"><col style="width:7.4%"><col style="width:8.2%"><col style="width:10.4%"><col style="width:3.5%"><col style="width:3.5%"><col style="width:3.5%"><col style="width:3.5%"><col style="width:9.4%"><col style="width:8.4%"><col style="width:6.8%"><col style="width:3.6%"></colgroup><thead><tr><th>Dia</th><th>Responsável</th><th>Descrição / referente</th><th class="n">Valor</th><th>Pagamento</th><th>Categoria</th><th title="Livro-diário" style="text-align:center">L. diário</th><th title="Livro-caixa" style="text-align:center">L. caixa</th><th title="Compras" style="text-align:center">Comp.</th><th title="Manutenção e/ou reparo" style="text-align:center">Manut.</th><th>Subcategoria</th><th>Classificação DRE</th><th>Classe CBS</th><th></th></tr></thead>
  <tbody>${V.length?V.map((x,i)=>linhaPlan(x,V[i-1])).join(''):`<tr><td colspan="14" class="mut" style="padding:14px">${L.length?'Nenhuma linha com esse filtro.':'Nenhuma despesa lançada neste mês. Clique em “+ Nova despesa” ou “Copiar do mês anterior”.'}</td></tr>`}</tbody>
- <tfoot><tr><td colspan="3">${V.length} lançamentos${V.length!==L.length?' (filtrados)':''}</td><td class="n">${brl(V.reduce((s,x)=>s+(+x.valor||0),0))}</td><td colspan="10"></td></tr></tfoot>`+dls;
+ <tfoot><tr><td colspan="3">${V.length} lançamentos${V.length!==L.length?' (filtrados)':''}</td><td class="n">${fmtN(V.reduce((s,x)=>s+(+x.valor||0),0))}</td><td colspan="10" class="mut" style="font-weight:400">Passe o mouse sobre uma célula para ver o texto inteiro.</td></tr></tfoot>`+dls;
  planDirty=false;
  if(novoId){const el=$(`#tplan tr[data-id="${CSS.escape(novoId)}"] [data-f=descricao]`);if(el){el.focus();el.scrollIntoView({block:'center'});novoId=null}}}
 function renderPlan(){const n=MESES[+mes.slice(5)-1]+'/'+mes.slice(0,4),t=totMes(mes),f=fech[mes]||{};$('#ptit').textContent='Despesas – '+n;
@@ -493,7 +494,7 @@ $('#tplan').addEventListener('change',async e=>{const el=e.target.closest('[data
  if(f==='categoria'&&x.subcategoria&&!subsDe(v).includes(x.subcategoria))0;
  tr.classList.add('saving');try{await db.doc('desp/'+id).update(up);if(f==='cat'){const k=chave(x.descricao);if(k)await db.doc('config/regras').set({[k]:v},{merge:true})}
   if(f==='subcategoria'&&v&&novo.categoria&&!subsDe(novo.categoria).includes(v))await db.doc('config/listas').set({subcategorias:{[novo.categoria]:[...subsDe(novo.categoria),v]}},{merge:true})}
- catch(x){toast('Não foi salvo: '+x.message)}tr.classList.remove('saving');for(const [k,val] of Object.entries(up)){if(k===f)continue;const c=tr.querySelector(`[data-f="${k}"]`);if(!c)continue;if(k==='valor')c.value=val?fmtN(val):'';else{if(c.tagName==='SELECT'&&![...c.options].some(o=>o.value===val))c.add(new Option(val,val));c.value=val}if(k==='categoria'){const s=tr.querySelector('[data-f=subcategoria]');if(s)s.setAttribute('list','dl-s-'+listas.categorias.indexOf(val))}}});
+ catch(x){toast('Não foi salvo: '+x.message)}tr.classList.remove('saving');el.title=el.tagName==='SELECT'&&f==='cat'?(CATS[v]||''):String(v);if(el.classList.contains('w-sn'))el.classList.toggle('nao',v==='NÃO');for(const [k,val] of Object.entries(up)){if(k===f)continue;const c=tr.querySelector(`[data-f="${k}"]`);if(!c)continue;if(k==='valor')c.value=val?fmtN(val):'';else{if(c.tagName==='SELECT'&&![...c.options].some(o=>o.value===val))c.add(new Option(val,val));c.value=val}if(k==='categoria'){const s=tr.querySelector('[data-f=subcategoria]');if(s)s.setAttribute('list','dl-s-'+listas.categorias.indexOf(val))}}});
 const ordMax=m=>Math.max(-1,...desp.filter(x=>x.mes===m).map(x=>+x.ord||0));
 async function novaLinha(base){if(need())return;const hoje=new Date(),hm=`${hoje.getFullYear()}-${String(hoje.getMonth()+1).padStart(2,'0')}`;
  const o={mes,ord:ordMax(mes)+1,data:hm===mes?String(hoje.getDate()).padStart(2,'0')+'/'+mes.slice(5):'',grupo:'CARTÓRIO',descricao:'',valor:0,pagamento:'NET EMPRESA',categoria:'',livroDiario:'SIM',livroCaixa:'SIM',compras:'NÃO',manutencao:'NÃO',subcategoria:'',dre:'',cat:'CONFERIR',cbsNota:0,origem:'app',...(base||{})};
@@ -501,7 +502,7 @@ async function novaLinha(base){if(need())return;const hoje=new Date(),hm=`${hoje
 $('#padd').addEventListener('click',()=>novaLinha());
 $('#tplan').addEventListener('click',async e=>{const tr=e.target.closest('tr[data-id]');if(!tr)return;const x=desp.find(y=>y.id===tr.dataset.id);if(!x)return;
  if(e.target.closest('.dup')){const {id,ord,...b}=x;await novaLinha({...b,origem:'app'});return}
- const b=e.target.closest('.del');if(!b||need())return;if(pendDel!==x.id){pendDel=x.id;b.textContent='Confirmar';setTimeout(()=>{if(pendDel===x.id){pendDel=null;b.textContent='Excluir'}},4000);return}
+ const b=e.target.closest('.del');if(!b||need())return;if(pendDel!==x.id){pendDel=x.id;b.textContent='Excluir?';b.style.color='var(--bad)';setTimeout(()=>{if(pendDel===x.id){pendDel=null;b.textContent='✕';b.style.color=''}},4000);return}
  pendDel=null;try{await db.doc('desp/'+x.id).delete();toast('Linha excluída')}catch(y){toast('Erro: '+y.message)}});
 // copiar do mês anterior
 $('#pcopy').addEventListener('click',()=>{const pc=$('#pcp');if(!pc.hidden){pc.hidden=true;return}const i=MESK.indexOf(mes),pm=i>0?MESK[i-1]:null,L=pm?despMes(pm):[];
