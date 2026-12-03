@@ -88,7 +88,7 @@ tr.cat td{font-weight:800;background:light-dark(#f3f5f8,#16243c)}tr.sub td:first
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <div id="login"><form id="flogin"><div class="brand">Registro Assis · Financeiro</div><h1>Fechamento Geral Mensal</h1><label class="f">E-mail<input type="email" name="email" autocomplete="username" required></label><label class="f">Senha<input type="password" name="senha" autocomplete="current-password" required></label><span class="err" id="lerr"></span><button>Entrar</button><button type="button" class="ghost" id="esqueci">Esqueci a senha</button></form></div>
 <header class="top">
- <div class="brand">Registro Assis · Financeiro <span style="opacity:.5">v8</span></div>
+ <div class="brand">Registro Assis · Financeiro <span style="opacity:.5">v9</span></div>
  <div class="row" style="justify-content:space-between"><h1>Fechamento Geral Mensal</h1>
   <div class="row"><span class="who"><span id="whoem"></span><button type="button" id="sair">Sair</button></span><label class="row" style="color:#c9d6e8;font-size:14px">Mês <select id="mes" aria-label="Mês"></select></label></div></div>
  <div class="kpis" id="kpis"></div>
@@ -334,15 +334,22 @@ async function pdfText(file){await lib('pdfjs');const pj=window.pdfjsLib;pj.Glob
  const doc=await pj.getDocument({data:await file.arrayBuffer()}).promise;let t='';for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i);const c=await pg.getTextContent();let lastY=null;for(const it of c.items){const y=Math.round(it.transform[5]);t+=(lastY!==null&&Math.abs(y-lastY)>2?'\n':' ')+it.str;lastY=y}t+='\n'}return {t,n:doc.numPages}}
 // ---------- Ocian
 const NUM='-?[\\d.]+,\\d{2}';
+function ocianTexto(t,nome,fontes){t=t.replace(/[ \t ]+/g,' ');let periodo=null;const m=t.match(/(?:de|Período de)\s+(\d{2}\/\d{2}\/\d{4})\s+até\s+(\d{2}\/\d{2}\/\d{4})/);if(m)periodo=[m[1],m[2]];else{const j=t.search(/DATA:|Período/);if(j>=0){const ds=(t.slice(j,j+80).match(/\d{2}\/\d{2}\/\d{4}/g)||[]).sort((a,b)=>a.split('/').reverse().join('').localeCompare(b.split('/').reverse().join('')));if(ds.length>=2)periodo=[ds[0],ds[ds.length-1]]}}
+ const nums=s=>(s.match(/-?\$?[\d.]+,\d{2}/g)||[]).map(x=>brn(x.replace('$','')));
+ if(/SELAGEM SELO|Totais por natureza/.test(t)){const linhas=t.split('\n');let sec=null;
+  for(const l of linhas){const s=l.trim();if(/^IM[ÓO]VEIS$/i.test(s))sec='RI';else if(/^TD E PJ$/i.test(s))sec='TD';
+   else if(sec&&/Totais por natureza/.test(s)){const v=nums(s);if(v.length>=9){(fontes.selagem=fontes.selagem||{})[sec]={oficial:v[0],carteira:v[2],rc:v[3],im:v[7],total:v[8]};sec=null}}}}
+ else if(/RELAT[ÓO]RIO DE RECOLHIMENTO/.test(t)){const tipo=/OFICIAL DE REGISTRO DE T[ÍI]TULOS/.test(t)?'TD':'RI';const i=t.search(/TOTAL GERAL:/);if(i<0)throw new Error('TOTAL GERAL não encontrado em '+nome);
+  const v=nums(t.slice(i,i+1500)).slice(0,8);if(v.length<8)throw new Error('não consegui ler o TOTAL GERAL de '+nome);
+  const A={of:0,cart:2,rc:3,im:6,mp:5,total:7},B={of:0,cart:2,rc:3,total:5,im:6,mp:7};
+  const pick=[A,B].find(p=>Math.abs([0,1,2,3,4,5,6,7].filter(k=>k!==p.total).reduce((s,k)=>s+v[k],0)-v[p.total])<0.05);if(!pick)throw new Error('os valores do TOTAL GERAL de '+nome+' não fecham');
+  (fontes.rec=fontes.rec||{})[tipo]={oficial:v[pick.of],carteira:v[pick.cart],rc:v[pick.rc],im:v[pick.im],total:v[pick.total]}}
+ return periodo}
 async function lerOcian(files){const fontes={};let periodo=null;
- for(const f of files){const {t}=await pdfText(f);const m=t.match(/(?:de|Período de)\s+(\d{2}\/\d{2}\/\d{4})\s+até\s+(\d{2}\/\d{2}\/\d{4})/);if(m)periodo=[m[1],m[2]];
-  if(/SELAGEM SELO|Totais por natureza/.test(t)){const tots=[...t.matchAll(new RegExp('Totais por natureza:\\s*\\d+\\s+((?:'+NUM+'\\s+){8}'+NUM+')','g'))].map(x=>x[1]);const secs=[...t.matchAll(/(?:^|\n)\s*(IMÓVEIS|TD E PJ)\s*(?=\n)/g)].map(x=>x[1]);
-   secs.forEach((s,i)=>{if(!tots[i])return;const v=tots[i].trim().split(/\s+/).map(brn);(fontes.selagem=fontes.selagem||{})[s==='IMÓVEIS'?'RI':'TD']={oficial:v[0],carteira:v[2],rc:v[3],im:v[7],total:v[8]}})}
-  else if(/RELATÓRIO DE RECOLHIMENTO/.test(t)){const tipo=/OFICIAL DE REGISTRO DE TÍTULOS/.test(t)?'TD':'RI';const mm=t.match(new RegExp('TOTAL GERAL:[\\s\\S]*?((?:\\$?'+NUM+'\\s+){7}\\$?'+NUM+')'));if(!mm)throw new Error('TOTAL GERAL não encontrado em '+f.name);
-   const v=mm[1].trim().split(/\s+/).map(brn);(fontes.rec=fontes.rec||{})[tipo]={oficial:v[0],carteira:v[2],rc:v[3],im:v[6],total:v[7]}}}
+ for(const f of files){const {t}=await pdfText(f);const p=ocianTexto(t,f.name,fontes);if(p&&!periodo)periodo=p}
  const b=fontes.selagem&&fontes.selagem.RI&&fontes.selagem.TD?fontes.selagem:fontes.rec;if(!b||!b.RI||!b.TD)throw new Error('preciso dos totais de RI e de TDPJ (Selagem Selo ou os dois Recolhimentos)');
- const S=k=>Math.round((b.RI[k]+b.TD[k])*100)/100;const pm=periodo?`${periodo[0].slice(6)}-${periodo[0].slice(3,5)}`:null;
- return {arrecadacao:S('total'),oficial:S('oficial'),oficialRI:b.RI.oficial,oficialTD:b.TD.oficial,issArrecadado:S('im'),rc:S('rc'),carteira:S('carteira'),periodoMes:pm}}
+ const aviso=[];if(fontes.selagem&&fontes.rec)for(const k of ['RI','TD'])if(fontes.selagem[k]&&fontes.rec[k]&&Math.abs(fontes.selagem[k].total-fontes.rec[k].total)>0.05)aviso.push(`${k==='RI'?'RI':'TDPJ'}: Selagem ${brl(fontes.selagem[k].total)} × Recolhimento ${brl(fontes.rec[k].total)}`);const S=k=>Math.round((b.RI[k]+b.TD[k])*100)/100;const pm=periodo?`${periodo[0].slice(6)}-${periodo[0].slice(3,5)}`:null;
+ return {arrecadacao:S('total'),oficial:S('oficial'),oficialRI:b.RI.oficial,oficialTD:b.TD.oficial,avisoOcian:aviso,issArrecadado:S('im'),rc:S('rc'),carteira:S('carteira'),periodoMes:pm}}
 // ---------- classificação CBS
 const KW=[['REGULAR',/CORREIO|CABONNET|VIVO|SABESP|ENERGISA|CERTIFICADO|LICENCA OFFICE|KABUM|EXAMES|POSTO|GASOLINA|CERTISIGN/],
  ['SIMPLES',/RAQUEL BARRA|UNIFORME|CAPSULA|HELP ?TI|COPY CENTER|SOLUSEG|MONITORAMENTO|CONTABILIDADE|TREINAMENTO|OCIAN|PAPELARIA|PAPELAO|INR|BOLETINS|ALTOLIM|SPACECHAT|SONODA|CARREIRA|ALAOR|EPI\b|ENVELOPE|TOALHEIRO|SUPORTE DE PAPEL/],
@@ -380,7 +387,7 @@ async function lerTotal(files){const out=[];for(const f of files){const {t}=awai
 // ---------- UI
 function setRes(id,html){document.querySelector(`#${id} .res`).innerHTML=html}
 async function receber(k,files){files=[...files];if(!files.length)return;const id={ocian:'s-ocian',desp:'s-desp',cond:'s-cond',reemb:'s-reemb'}[k];setRes(id,'<span class="mut">Lendo…</span>');
- try{if(k==='ocian'){const o=await lerOcian(files);IMP.ocian=o;setRes(id,`<ul class="files"><li>Arrecadação total<b>${brl(o.arrecadacao)}</b></li><li>Parte do Oficial<b>${brl(o.oficial)}</b></li><li>ISS arrecadado (IM)<b>${brl(o.issArrecadado)}</b></li><li>SINOREG (R.C.)<b>${brl(o.rc)}</b></li><li>IPESP (Carteira)<b>${brl(o.carteira)}</b></li></ul>`+(o.periodoMes&&o.periodoMes!==mes?`<p class="bad">Atenção: o relatório é de ${esc(o.periodoMes)} e o mês escolhido é ${esc(mes)}.</p>`:''))}
+ try{if(k==='ocian'){const o=await lerOcian(files);IMP.ocian=o;setRes(id,`<ul class="files"><li>Arrecadação total<b>${brl(o.arrecadacao)}</b></li><li>Parte do Oficial<b>${brl(o.oficial)}</b></li><li>ISS arrecadado (IM)<b>${brl(o.issArrecadado)}</b></li><li>SINOREG (R.C.)<b>${brl(o.rc)}</b></li><li>IPESP (Carteira)<b>${brl(o.carteira)}</b></li></ul>`+(o.avisoOcian&&o.avisoOcian.length?`<p class="err">Os relatórios não batem: ${o.avisoOcian.join('; ')}</p>`:'')+(o.periodoMes&&o.periodoMes!==mes?`<p class="bad">Atenção: o relatório é de ${esc(o.periodoMes)} e o mês escolhido é ${esc(mes)}.</p>`:''))}
   else if(k==='desp'){const f=files[0];IMP.despTotais=null;const linhas=/\.pdf$/i.test(f.name)?await lerDespPdfIA(f):await lerDespXlsx(f);
    IMP.desp=linhas.map((r,i)=>{const cat=classe(r);return {livroDiario:'SIM',compras:'NÃO',manutencao:'NÃO',pagamento:'',subcategoria:'',dre:'',...r,cat,mes,ord:i,cbsNota:0,origem:'importado'}});
    const sum=fn=>IMP.desp.filter(fn).reduce((s,x)=>s+x.valor,0),tot=sum(()=>true),semRep=sum(x=>!nz(x.grupo).startsWith('REPASSE')),lc=sum(x=>x.livroCaixa==='SIM'),conf=IMP.desp.filter(x=>x.cat==='CONFERIR').length;
