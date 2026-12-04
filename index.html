@@ -88,7 +88,7 @@ tr.cat td{font-weight:800;background:light-dark(#f3f5f8,#16243c)}tr.sub td:first
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <div id="login"><form id="flogin"><div class="brand">Registro Assis · Financeiro</div><h1>Fechamento Geral Mensal</h1><label class="f">E-mail<input type="email" name="email" autocomplete="username" required></label><label class="f">Senha<input type="password" name="senha" autocomplete="current-password" required></label><span class="err" id="lerr"></span><button>Entrar</button><button type="button" class="ghost" id="esqueci">Esqueci a senha</button></form></div>
 <header class="top">
- <div class="brand">Registro Assis · Financeiro <span style="opacity:.5">v9</span></div>
+ <div class="brand">Registro Assis · Financeiro <span style="opacity:.5">v10</span></div>
  <div class="row" style="justify-content:space-between"><h1>Fechamento Geral Mensal</h1>
   <div class="row"><span class="who"><span id="whoem"></span><button type="button" id="sair">Sair</button></span><label class="row" style="color:#c9d6e8;font-size:14px">Mês <select id="mes" aria-label="Mês"></select></label></div></div>
  <div class="kpis" id="kpis"></div>
@@ -120,7 +120,7 @@ tr.cat td{font-weight:800;background:light-dark(#f3f5f8,#16243c)}tr.sub td:first
 </section>
 <section id="t-fech" hidden>
  <h2>Folha do mês</h2><p class="mut">Mesmos campos da planilha. Saldo inicial = arrecadação + condução + reembolsáveis + certificado − despesas − DARF IR − despesa IR Prefeitura; o DARF vem do carnê-leão.</p>
- <form class="card" id="ffech"><div class="grid" id="ffields"></div><div class="row" style="margin-top:12px"><button>Salvar mês</button><span class="mut" id="fsaved"></span></div></form>
+ <form class="card" id="ffech"><div class="grid" id="ffields"></div><div class="row" style="margin-top:12px"><button>Salvar mês</button><button type="button" class="ghost" id="flimpa">Apagar a arrecadação importada deste mês</button><span class="mut" id="fsaved"></span></div></form>
  <h2>Ano</h2><div class="card scroll"><table id="tano"></table></div>
 </section>
 <section id="t-dash">
@@ -616,6 +616,11 @@ $('#rxls').addEventListener('click',async()=>{try{await lib('xlsx');const wb=XLS
  for(const y of ys){const A=rfiAno(y);if(!A.tot.total&&!A.tot.dt&&!A.tot.pr)continue;A.rows.forEach((r,i)=>a.push([i?'':+y,r.n.slice(0,3).toUpperCase(),r.ri,r.td,r.total,r.desp,r.prem,r.dt,r.pr,r.pt,r.pm]));a.push(['',`MÉDIA ${y}`,A.med.ri,A.med.td,A.med.total,A.med.desp,A.med.prem,A.med.dt,A.med.pr,A.med.pt,A.med.pm],['',`TOTAL ${y}`,A.tot.ri,A.tot.td,A.tot.total,A.tot.desp,A.tot.prem,A.tot.dt,A.tot.pr,A.tot.pt,A.tot.pm],[])}
  const ws=XLSX.utils.aoa_to_sheet(a.map(r=>r.map(v=>v==null?'':v)));ws['!cols']=[8,12,16,16,16,16,14,16,12,10,12].map(w=>({wch:w}));for(const c in ws)if(c[0]!=='!'&&typeof ws[c].v==='number'&&!/^A/.test(c))ws[c].z=/^[IJK]\d/.test(c)?'0':'#,##0.00';XLSX.utils.book_append_sheet(wb,ws,'INFORMAÇÕES');
  XLSX.writeFile(wb,'FIN - 00 - Resumo Financeiro Integrado.xlsx')}catch(x){toast('Erro: '+x.message)}});
+
+let limpaPend=false;$('#flimpa').addEventListener('click',async e=>{if(need())return;const b=e.target,n=MESES[+mes.slice(5)-1]+'/'+mes.slice(0,4);
+ if(!limpaPend){limpaPend=true;b.textContent=`Confirmar: apagar arrecadação de ${n}?`;b.style.color='var(--bad)';setTimeout(()=>{limpaPend=false;b.textContent='Apagar a arrecadação importada deste mês';b.style.color=''},5000);return}
+ limpaPend=false;b.textContent='Apagar a arrecadação importada deste mês';b.style.color='';
+ try{await db.doc('fech/'+mes).set({arrecadacao:null,oficial:null,oficialRI:null,oficialTD:null,issArrecadado:null,rc:null,carteira:null},{merge:true});toast(`Arrecadação de ${n} apagada. As despesas do mês continuam.`)}catch(x){toast('Erro: '+x.message)}});
 
 render();
 
