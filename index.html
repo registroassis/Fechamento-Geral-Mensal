@@ -85,6 +85,15 @@ body.wide main{max-width:none;padding-inline:14px}body.wide #p-plan>.card{paddin
 .plan tfoot td{position:sticky;bottom:0;background:var(--card);font-weight:800;padding:6px;border-top:2px solid var(--ink)}
 tr.cat td{font-weight:800;background:light-dark(#f3f5f8,#16243c)}tr.sub td:first-child{padding-left:26px}
 .rt{font-size:13px}#rind{font-size:12px}#rind th{white-space:normal;line-height:1.2;vertical-align:bottom}#rind th,#rind td{padding:6px 4px}.rt th,.rt td{padding:6px 6px;font-variant-numeric:tabular-nums}.rt input.rin{width:76px;min-height:32px;padding:3px 6px;text-align:right;font-size:13px}.rt td.best{background:light-dark(#fbf4dc,#2a2a12);font-weight:700}#r-ano .fig{min-height:300px}
+.btnf{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:8px;padding:10px 16px;min-height:44px;cursor:pointer;font-weight:700}
+.xcons{display:grid;gap:8px;margin-top:10px}.xcon{display:flex;flex-wrap:wrap;gap:10px;align-items:center;border-left:3px solid var(--bad);padding:4px 10px}.xcon.on{border-color:var(--ok)}.xcon b{min-width:190px}
+.xcon input{min-height:36px;padding:4px 8px}.xcon button,.xs{min-height:32px;padding:4px 10px;font-size:13px}button.link{background:none;color:var(--mut);padding:0;min-height:0;font-size:12px;font-weight:500;text-decoration:underline}
+.xres{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px}.xres .xnu b{background:#ffe699;color:#5a4300;padding:0 6px;border-radius:4px}
+.xcard{padding:6px}table.xt{table-layout:fixed;width:100%;font-size:13px}.xt th{font-size:12px;position:sticky;top:0;background:var(--card);z-index:1}.xt td{padding:6px 6px;vertical-align:top}
+.xt td.xh{word-break:break-word}.xt tr.nu td{background:light-dark(#fff2c7,#3a3110)}.xt tr.sc td:nth-child(6){box-shadow:inset 3px 0 0 var(--bad)}
+.xc{cursor:text;border-radius:4px;padding:1px 3px;margin:-1px -3px;word-break:break-word}.xc:hover{background:light-dark(#eef2f7,#1d2c47)}.xin{width:100%;min-height:32px;padding:3px 6px;font-size:13px}
+.xb{display:inline-block;margin-top:2px;font-size:11px;color:var(--mut);border:1px solid var(--line);border-radius:99px;padding:0 6px}.xav{font-size:12px;color:var(--bad);margin-top:2px}.xok{text-align:center}.xok input{width:20px;height:20px;min-height:0}
+@media(max-width:800px){.xt col:nth-child(3){width:0}.xt th:nth-child(3),.xt td:nth-child(3){display:none}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <div id="login"><form id="flogin"><div class="brand">Registro Assis · Financeiro</div><h1>Fechamento Geral Mensal</h1><label class="f">E-mail<input type="email" name="email" autocomplete="username" required></label><label class="f">Senha<input type="password" name="senha" autocomplete="current-password" required></label><span class="err" id="lerr"></span><button>Entrar</button><button type="button" class="ghost" id="esqueci">Esqueci a senha</button></form></div>
 <header class="top">
@@ -92,7 +101,7 @@ tr.cat td{font-weight:800;background:light-dark(#f3f5f8,#16243c)}tr.sub td:first
  <div class="row" style="justify-content:space-between"><h1>Fechamento Geral Mensal</h1>
   <div class="row"><span class="who"><span id="whoem"></span><button type="button" id="sair">Sair</button></span><label class="row" style="color:#c9d6e8;font-size:14px">Mês <select id="mes" aria-label="Mês"></select></label></div></div>
  <div class="kpis" id="kpis"></div>
- <nav class="tabs" role="tablist"><button data-t="dash" aria-selected="true">Dashboard</button><button data-t="fech">Fechamento</button><button data-t="ir">Carnê-leão</button><button data-t="desp">Despesas e CBS</button><button data-t="rfi">Resumo Financeiro Integrado</button><button data-t="cfg">Configurações</button><button data-t="imp">Importar</button></nav>
+ <nav class="tabs" role="tablist"><button data-t="dash" aria-selected="true">Dashboard</button><button data-t="fech">Fechamento</button><button data-t="ir">Carnê-leão</button><button data-t="desp">Despesas e CBS</button><button data-t="rfi">Resumo Financeiro Integrado</button><button data-t="ext">Extrato comentado</button><button data-t="cfg">Configurações</button><button data-t="imp">Importar</button></nav>
 </header>
 <main>
 <p id="status" class="mut">Carregando dados…</p>
@@ -182,6 +191,16 @@ tr.cat td{font-weight:800;background:light-dark(#f3f5f8,#16243c)}tr.sub td:first
  <div class="card scroll"><table id="tir" class="irt"></table></div>
  <div class="note" id="irnote"></div>
 </section>
+<section id="t-ext" hidden>
+ <div class="row" style="justify-content:space-between"><h2 id="exttit">Extrato comentado</h2>
+  <div class="row"><label class="ghost btnf">Importar extrato do Bradesco (PDF)<input type="file" id="extpdf" accept=".pdf,application/pdf" hidden></label><label class="ghost btnf">Importar planilha antiga<input type="file" id="extplan" accept=".xlsx" hidden></label><button type="button" class="ghost" id="extatu">Atualizar dados</button><button type="button" id="extxls">Baixar Excel</button></div></div>
+ <p class="mut">O app lê o extrato do mês e escreve sozinho o comentário de cada lançamento: créditos pelo n.º do documento no <b>Controle de Depósitos</b>, depósitos do caixa, moedas e repasse da Parcela Express pelo app <b>Caixas</b>, e débitos pelas <b>Despesas</b> deste app. Clique num comentário para corrigir. Em amarelo, os créditos ainda não utilizados.</p>
+ <div class="note" id="extperm" hidden>Para gravar o extrato, libere a coleção <b>ext</b> nas regras do Firebase deste app (projeto fechamento-geral-mensal), do mesmo jeito que as outras coleções.</div>
+ <details class="card" id="extcond"><summary><b>Conexão com os outros apps</b></summary><div id="extcon" class="xcons"></div><p class="mut" style="margin:8px 0 0">Entre uma vez em cada app com o mesmo e-mail e senha que você usa nele; o navegador lembra. Só leitura: este app não altera nada nos outros.</p></details>
+ <div class="row" style="justify-content:space-between;margin-top:6px"><div class="xres" id="extres"></div>
+  <div class="seg" id="extseg"><button data-f="todos" aria-selected="true">Todos</button><button data-f="sem">Sem comentário</button><button data-f="nu">Não utilizados</button><button data-f="alz">Falta D. Alzira</button><button data-f="cred">Créditos</button><button data-f="deb">Débitos</button></div></div>
+ <div id="extbody"></div>
+</section>
 <section id="t-cfg" hidden>
  <h2>Configurações</h2>
  <form class="card" id="fcfg"><div class="grid">
@@ -243,7 +262,7 @@ function render(){
  const list=c.d.filter(x=>(!fc||x.cat===fc)&&(!fb||((x.fornecedor||'')+' '+(x.descricao||'')+' '+(x.subcategoria||'')).toLowerCase().includes(fb)));
  $('#tdesp').innerHTML=`<thead><tr><th>Data</th><th>Despesa</th><th>Grupo · livro-caixa</th><th>Classe</th><th class="n">Valor</th><th class="n">Crédito est.</th><th>Pág.</th><th></th></tr></thead><tbody>${list.map(x=>{const cr=x.cat==='REGULAR'?x.valor*a/100:x.cat==='SAUDE'&&cfg.cct==='sim'?x.valor*a/100*(1-cfg.redSaude/100):x.cat==='SIMPLES'?(+x.cbsNota||0):0;
   return `<tr><td>${esc(x.data)}</td><td><b>${esc(x.descricao||x.fornecedor)}</b><div class="mut">${esc(NOTA[x.cat]||x.nota)}</div></td><td>${esc(x.grupo||'')}${x.livroCaixa?' · livro-caixa '+esc(x.livroCaixa):''}<div class="mut">${esc(x.categoria||'')}${x.subcategoria?' · '+esc(x.subcategoria):''}</div></td><td><select data-id="${esc(x.id)}" class="selcat" aria-label="Classe">${Object.entries(CATS).map(([k,v])=>`<option value="${k}" ${k===x.cat?'selected':''}>${v}</option>`).join('')}</select></td><td class="n">${brl(x.valor)}</td><td class="n">${cr?brl(cr):'—'}</td><td>${esc(x.paginas)}</td><td><button class="ghost del" data-id="${esc(x.id)}" aria-label="Excluir">Excluir</button></td></tr>`}).join('')}</tbody><tfoot><tr class="tot"><td colspan="4">${list.length} lançamentos</td><td class="n">${brl(list.reduce((s,x)=>s+(+x.valor||0),0))}</td><td colspan="3"></td></tr></tfoot>`;
- renderIR();renderDash();renderPlan();renderRfi();
+ renderIR();renderDash();renderPlan();renderRfi();if(!$("#t-ext").hidden)renderExt();
  $('#irnote').textContent=cfg.cbsIR==='sim'?'Simulação: a CBS líquida do mês está sendo descontada da base do IR como despesa do livro-caixa. Confirme esse tratamento com o contador antes de usar no DARF.':'A partir de 2027, a CBS paga pode mudar a base do livro-caixa. Quando o contador confirmar o tratamento, ligue a opção em Configurações e o DARF passa a considerá-la.';
  for(const [k,v] of Object.entries(cfg)){const el=$('#fcfg [name='+k+']');if(el&&document.activeElement!==el)el.value=typeof v==='number'?String(v).replace('.',','):v}
 }
@@ -327,6 +346,365 @@ for(const id of ['#ya','#yb','#ymet'])$(id).addEventListener('change',()=>{yPick
 
 const LIBS={pdfjs:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',xlsx:'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',pdflib:'https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js'};
 const loaded={};function lib(k){return loaded[k]||(loaded[k]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=LIBS[k];s.onload=()=>ok();s.onerror=()=>no(new Error('não consegui carregar a biblioteca '+k));document.head.appendChild(s)}))}
+/*EXT-START*/
+// ===== Extrato comentado: leitura do extrato Bradesco e conciliação automática =====
+// Valores sempre em centavos (inteiros). Crédito > 0, débito < 0.
+const EXT = (() => {
+  const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
+  const cents = s => { const t = String(s).trim(); const neg = /^-/.test(t) || /\(.*\)/.test(t); const v = parseInt(t.replace(/[^\d]/g, ''), 10); return Number.isFinite(v) ? (neg ? -v : v) : 0; };
+  const iso = (d, m, y) => `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  const ddmm = isoD => isoD.slice(8, 10) + '/' + isoD.slice(5, 7);
+  const addD = (isoD, n) => { const t = new Date(isoD + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+  const dow = isoD => new Date(isoD + 'T12:00:00Z').getUTCDay();
+  const prevUtil = isoD => { let d = addD(isoD, -1); while (dow(d) === 0 || dow(d) === 6) d = addD(d, -1); return d; };
+  const normDoc = s => String(s || '').replace(/\D/g, '').replace(/^0+/, '');
+
+  // --- PDF → linhas de texto (pdf.js: itens com x, y, página)
+  function linhasPdf(itens) {
+    const ord = itens.filter(i => i.str && i.str.trim()).sort((a, b) => a.page - b.page || b.y - a.y || a.x - b.x);
+    const out = []; let cur = null;
+    ord.forEach(i => { if (!cur || cur.page !== i.page || Math.abs(cur.y - i.y) > 2.5) { cur = { page: i.page, y: i.y, it: [] }; out.push(cur); } cur.it.push(i); });
+    return out.map(l => l.it.sort((a, b) => a.x - b.x).map(i => i.str).join(' ').replace(/\s+/g, ' ').trim());
+  }
+
+  // --- itens do PDF do "Extrato Mensal / Por Período" do Bradesco Net Empresa → lançamentos
+  // No PDF, o n.º do documento e os valores ficam no meio do bloco de 2–3 linhas do histórico,
+  // por isso a leitura é por colunas: cada linha de valores é um lançamento e o texto do histórico
+  // vai para o lançamento mais próximo na vertical.
+  function lerBradesco(itens) {
+    const R = { de: null, ate: null, saldoAnterior: null, linhas: [], avisos: [] };
+    const MONEY = /^-?\d{1,3}(\.\d{3})*,\d{2}$/;
+    const IGN = /^(Folha \d+\/\d+|Extrato Mensal|CART[OÓ]RIO DE REGISTRO|Nome do usu[aá]rio|Data da opera[cç][aã]o|Os dados acima|N[aã]o h[aá] hist[oó]rico|Saldos Invest|\(SMC)/i;
+    const txt = linhasPdf(itens).join('\n');
+    const per = txt.match(/Entre (\d{2})\/(\d{2})\/(\d{4}) e (\d{2})\/(\d{2})\/(\d{4})/);
+    if (per) { R.de = iso(per[1], per[2], per[3]); R.ate = iso(per[4], per[5], per[6]); }
+    let its = itens.filter(i => i.str && i.str.trim()).map(i => ({ ...i, str: i.str.trim() }));
+    // corta o bloco "Últimos Lançamentos" (não é do período)
+    const corte = its.filter(i => /^[ÚU]ltimos Lan[cç]amentos/i.test(i.str)).sort((a, b) => a.page - b.page || b.y - a.y)[0];
+    if (corte) its = its.filter(i => i.page < corte.page || (i.page === corte.page && i.y > corte.y + 1));
+    const paginas = [...new Set(its.map(i => i.page))].sort((a, b) => a - b);
+    const recs = [];
+    for (const pg of paginas) {
+      const P = its.filter(i => i.page === pg);
+      const hd = P.find(i => /^Dcto\.?$/i.test(i.str)), hl = P.find(i => /^Lan[cç]amento$/i.test(i.str));
+      const xDoc = hd ? hd.x - 25 : 245, xHist = hl ? hl.x - 8 : 95;
+      const topo = P.filter(i => /^Data$/i.test(i.str) || /^Lan[cç]amento$/i.test(i.str)).reduce((m, i) => Math.min(m, i.y), Infinity);
+      const corpo = P.filter(i => i.y < topo - 1 && !IGN.test(i.str));
+      // linhas de valores (âncoras)
+      const nums = corpo.filter(i => i.x >= xDoc && (MONEY.test(i.str) || /^\d+$/.test(i.str))).sort((a, b) => b.y - a.y || a.x - b.x);
+      const grupos = [];
+      nums.forEach(i => { const g = grupos.find(g => Math.abs(g.y - i.y) <= 2); if (g) g.it.push(i); else grupos.push({ y: i.y, it: [i] }); });
+      const anc = [];
+      grupos.forEach(g => {
+        const it = g.it.sort((a, b) => a.x - b.x);
+        const money = it.filter(i => MONEY.test(i.str)), docs = it.filter(i => /^\d+$/.test(i.str) && i.x < (money[0] ? money[0].x : 1e9));
+        if (money.length >= 2 && docs.length) anc.push({ page: pg, y: g.y, n: docs[docs.length - 1].str, v: cents(money[0].str), s: cents(money[money.length - 1].str), hist: [], data: null });
+        else if (money.length === 1 && !docs.length) anc.push({ page: pg, y: g.y, so: cents(money[0].str), hist: [], data: null });
+      });
+      const perto = y => { let b = null, bd = 1e9; anc.forEach(a => { const d = Math.abs(a.y - y); if (d < bd) { bd = d; b = a; } }); return bd <= 14 ? b : null; };
+      corpo.forEach(i => {
+        if (i.x >= xDoc) return;
+        if (/^\d{2}\/\d{2}\/\d{4}$/.test(i.str) && i.x < xHist) { const a = perto(i.y); if (a) { const m = i.str.split('/'); a.data = iso(m[0], m[1], m[2]); } return; }
+        if (i.x < xHist) return;
+        const a = perto(i.y); if (a) a.hist.push(i);
+      });
+      recs.push(...anc.sort((a, b) => b.y - a.y));
+    }
+    let data = null;
+    recs.forEach(a => {
+      if (a.data) data = a.data;
+      const h = a.hist.sort((p, q) => q.y - p.y || p.x - q.x).map(i => i.str).join(' ').replace(/\s+/g, ' ').trim();
+      if (a.so != null) { if (/SALDO ANTERIOR/i.test(h)) R.saldoAnterior = a.so; return; }
+      if (/^Total$/i.test(h)) return;
+      R.linhas.push({ d: data, h, n: a.n, v: a.v, s: a.s });
+    });
+    let s = R.saldoAnterior;
+    R.linhas.forEach((x, i) => { if (s != null && s + x.v !== x.s) R.avisos.push(`Lançamento ${i + 1} (${x.d ? ddmm(x.d) : ''} ${x.h.slice(0, 30)}): saldo não confere`); s = x.s; });
+    if (!R.linhas.length) R.avisos.push('Nenhum lançamento encontrado');
+    return R;
+  }
+
+  // --- conjuntos que somam um alvo (busca limitada)
+  function subsetSum(itens, alvo, maxK) {
+    // itens: [{i, v}] (v > 0); devolve índices ou null. Prefere menos itens.
+    const n = itens.length; if (!n) return null;
+    for (let k = 1; k <= Math.min(maxK, n); k++) {
+      const idx = []; let achou = null; let passos = 0;
+      const rec = (start, soma) => {
+        if (achou || ++passos > 200000) return;
+        if (idx.length === k) { if (soma === alvo) achou = idx.slice(); return; }
+        for (let j = start; j < n; j++) { if (soma + itens[j].v > alvo && itens[j].v > 0) continue; idx.push(j); rec(j + 1, soma + itens[j].v); idx.pop(); if (achou) return; }
+      };
+      rec(0, 0);
+      if (achou) return achou.map(j => itens[j].i);
+    }
+    return null;
+  }
+
+  const ehRepasse = h => /PIX RECEBIDO.*REM: ?OFICIAL DE REGISTRO/.test(norm(h));
+  const ehATM = h => /^DEP (DINHEIRO|CHEQUE) ATM/.test(norm(h));
+  const ehRentab = h => /^RENTAB\.?INVEST/.test(norm(h));
+  const ehTarifa = h => /^TARIFA BANCARIA|^DOC\/TED INTERNET/.test(norm(h));
+  const protoTexto = p => { const t = String(p || '').trim(); if (!t) return ''; return /^(P\.?\s*)?\d/i.test(t) ? 'Depósito efetuado para o protocolo ' + t.replace(/^P\.?\s*/i, '') : t; };
+
+  /**
+   * linhas: [{d, h, n, v, cm?}]  (cm = comentário manual, tem prioridade)
+   * F: { creditos: [{referencia, valor, data, status, protocolo}],
+   *      caixa: { 'aaaa-mm-dd': {deposito, repasse} }, moedasMesAnterior: centavos|null, temCaixa: bool,
+   *      despesas: [{id, mes, data:'dd/mm', descricao, valor (reais), pagamento}] }
+   * devolve, para cada linha: {c, k, nu, av, sg}
+   *   k: manual | prot | mov | moe | rep | desp | tar | rent | nu | div | sem
+   */
+  function conciliar(linhas, F) {
+    F = F || {};
+    const out = linhas.map(() => ({ c: '', k: '', nu: false, av: '', sg: '' }));
+    const livre = linhas.map((x, i) => !(x.cm && String(x.cm).trim()));
+    linhas.forEach((x, i) => { if (!livre[i]) { out[i].c = String(x.cm).trim(); out[i].k = 'manual'; } });
+
+    // 1) créditos: Controle de Depósitos pelo n.º do documento
+    const porRef = new Map();
+    (F.creditos || []).forEach(c => { const r = normDoc(c.referencia); if (!r) return; if (!porRef.has(r)) porRef.set(r, []); porRef.get(r).push(c); });
+    const usadosCred = new Set();
+    linhas.forEach((x, i) => {
+      if (!livre[i] || x.v <= 0) return;
+      const cand = (porRef.get(normDoc(x.n)) || []).filter(c => !usadosCred.has(c));
+      if (!cand.length) return;
+      cand.sort((a, b) => (Math.abs(a.valor) === x.v ? 0 : 1) - (Math.abs(b.valor) === x.v ? 0 : 1) || Math.abs(Date.parse(a.data || 0) - Date.parse(x.d)) - Math.abs(Date.parse(b.data || 0) - Date.parse(x.d)));
+      const c = cand[0]; usadosCred.add(c);
+      const o = out[i]; livre[i] = false;
+      if (Math.abs(c.valor) !== x.v) o.av = 'Valor no Controle de Depósitos: ' + (Math.abs(c.valor) / 100).toFixed(2).replace('.', ',');
+      const t = protoTexto(c.protocolo);
+      if (t) { o.c = t; o.k = /^Depósito efetuado/.test(t) ? 'prot' : 'prot'; }
+      else if (c.status === 'utilizado') { o.c = ''; o.k = 'nu'; o.nu = true; o.av = (o.av ? o.av + ' · ' : '') + 'Utilizado sem n.º de protocolo no Controle de Depósitos'; }
+      else { o.k = 'nu'; o.nu = true; o.av = (o.av ? o.av + ' · ' : '') + (c.status === 'lancado' ? 'Conferido, aguardando utilização' : 'No Controle de Depósitos: ' + (c.status || 'sem situação')); }
+    });
+
+    // 2) rendimentos e tarifas
+    linhas.forEach((x, i) => {
+      if (!livre[i]) return;
+      if (x.v > 0 && ehRentab(x.h)) { out[i].k = 'rent'; livre[i] = false; }
+      else if (x.v < 0 && ehTarifa(x.h)) { out[i].c = 'TARIFA BANCÁRIA'; out[i].k = 'tar'; livre[i] = false; }
+    });
+
+    // 3) dinheiro do caixa (depósitos no caixa eletrônico) e repasse da Parcela Express, pelo app Caixas
+    const cx = F.caixa || {};
+    const diasCx = Object.keys(cx).sort();
+    const agrupar = teste => { const g = {}; linhas.forEach((x, i) => { if (livre[i] && x.v > 0 && teste(x.h)) (g[x.d] = g[x.d] || []).push(i); }); return g; };
+    const consumir = (grupos, campo, rotulo, kind) => {
+      const usados = new Set();
+      Object.keys(grupos).sort().forEach(D => {
+        let resto = grupos[D].slice();
+        // dias do app Caixas anteriores a D (os mais recentes primeiro), ainda não usados
+        const dias = diasCx.filter(d => d < D && d >= addD(D, -10) && !usados.has(d) && (cx[d][campo] | 0) > 0).reverse();
+        for (const dia of dias) {
+          const sel = subsetSum(resto.map(i => ({ i, v: linhas[i].v })), cx[dia][campo] | 0, 8);
+          if (sel) { sel.forEach(i => { out[i].c = rotulo + ddmm(dia); out[i].k = kind; livre[i] = false; }); usados.add(dia); resto = resto.filter(i => !sel.includes(i)); }
+          if (!resto.length) break;
+        }
+      });
+    };
+    consumir(agrupar(ehATM), 'deposito', 'MOVIMENTO DO DIA ', 'mov');
+    consumir(agrupar(ehRepasse), 'repasse', 'REPASSE DA PARCELA EXPRESS DO DIA ', 'rep');
+    // moedas do mês anterior (um depósito com o valor exato)
+    if (F.moedasMesAnterior > 0) {
+      const i = linhas.findIndex((x, i) => livre[i] && x.v === F.moedasMesAnterior && ehATM(x.h));
+      if (i >= 0) { out[i].c = 'Moedas do mês'; out[i].k = 'moe'; livre[i] = false; }
+    }
+    // sugestões para o que sobrou (sem dados no app Caixas para aquele dia)
+    linhas.forEach((x, i) => {
+      if (!livre[i] || x.v <= 0) return;
+      if (ehRepasse(x.h)) { const d = prevUtil(x.d); out[i].sg = 'REPASSE DA PARCELA EXPRESS DO DIA ' + ddmm(d); const r = cx[d] && cx[d].repasse; out[i].av = r ? 'No app Caixas o repasse de ' + ddmm(d) + ' é ' + (r / 100).toFixed(2).replace('.', ',') : 'Sem o repasse de ' + ddmm(d) + ' no app Caixas'; }
+      else if (ehATM(x.h)) { const d = prevUtil(x.d); out[i].sg = 'MOVIMENTO DO DIA ' + ddmm(d); const r = cx[d] && cx[d].deposito; out[i].av = r ? 'No app Caixas o depósito de ' + ddmm(d) + ' é ' + (r / 100).toFixed(2).replace('.', ',') : 'Sem o fechamento de ' + ddmm(d) + ' no app Caixas'; }
+    });
+
+    // 4) débitos × despesas do mês (mesmo valor; ou várias despesas do mesmo dia que somam o débito)
+    const desp = (F.despesas || []).filter(x => !/^DINHEIRO/.test(norm(x.pagamento)) && +x.valor > 0)
+      .map(x => ({ x, v: Math.round(+x.valor * 100), d: x.mes && x.data ? x.mes.slice(0, 4) + '-' + String(x.data).slice(3, 5) + '-' + String(x.data).slice(0, 2) : null }));
+    const usD = new Set();
+    const debs = linhas.map((x, i) => i).filter(i => livre[i] && linhas[i].v < 0);
+    const marcar = (i, sel) => { sel.forEach(j => usD.add(j)); out[i].c = sel.map(j => String(desp[j].x.descricao || '').trim()).join('; '); out[i].k = 'desp'; livre[i] = false; };
+    const dist = (a, b) => a && b ? Math.abs((Date.parse(a) - Date.parse(b)) / 864e5) : 99;
+    // a) mesmo valor, mesma data
+    debs.forEach(i => { const v = -linhas[i].v; const j = desp.findIndex((e, j) => !usD.has(j) && e.v === v && e.d === linhas[i].d); if (j >= 0) marcar(i, [j]); });
+    // b) várias despesas da mesma data
+    debs.forEach(i => { if (!livre[i]) return; const v = -linhas[i].v; const c = desp.map((e, j) => ({ i: j, v: e.v })).filter(e => !usD.has(e.i) && desp[e.i].d === linhas[i].d); const sel = c.length <= 40 ? subsetSum(c, v, 6) : null; if (sel) marcar(i, sel); });
+    // c) mesmo valor até 5 dias de diferença
+    debs.forEach(i => { if (!livre[i]) return; const v = -linhas[i].v; let best = -1, bd = 99; desp.forEach((e, j) => { if (usD.has(j) || e.v !== v) return; const dd = dist(e.d, linhas[i].d); if (dd <= 5 && dd < bd) { bd = dd; best = j; } }); if (best >= 0) { marcar(i, [best]); out[i].inf = 'Data da despesa: ' + desp[best].x.data; } });
+    // d) várias despesas até 3 dias de diferença
+    debs.forEach(i => { if (!livre[i]) return; const v = -linhas[i].v; const c = desp.map((e, j) => ({ i: j, v: e.v })).filter(e => !usD.has(e.i) && dist(desp[e.i].d, linhas[i].d) <= 3); const sel = c.length <= 40 ? subsetSum(c, v, 5) : null; if (sel) { marcar(i, sel); out[i].inf = 'Despesas de datas próximas'; } });
+
+    // 5) débitos que o banco já identifica
+    const FIXOS = [[/^TITULO DE CAPITALIZACAO/, 'TITULO DE CAPITALIZAÇÃO'], [/^PGTO SALARIO VIA NET/, 'FOLHA DE PAGAMENTO']];
+    linhas.forEach((x, i) => { if (!livre[i] || x.v >= 0) return; const f = FIXOS.find(([rx]) => rx.test(norm(x.h))); if (f) { out[i].c = f[1]; out[i].k = 'fixo'; livre[i] = false; } });
+
+    // 6) o que sobrou
+    linhas.forEach((x, i) => { if (livre[i]) out[i].k = 'sem'; });
+    // crédito sem comentário (exceto rendimento) = ainda não utilizado
+    linhas.forEach((x, i) => { const o = out[i]; if (x.v > 0 && !o.c && o.k !== 'rent') o.nu = true; });
+    return out;
+  }
+
+  return { norm, cents, iso, ddmm, addD, prevUtil, normDoc, linhasPdf, lerBradesco, subsetSum, conciliar, ehRepasse, ehATM };
+})();
+/*EXT-END*/
+/*EXTUI-START*/
+// ===== Aba "Extrato comentado" =====
+LIBS.exceljs='https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js';
+const EXT_FB={
+ cx:{nome:'Caixas (Financeiro)',cfg:{apiKey:"AIzaSyCvLWy2zePey0CAZKb7dlpqI-Baqx_qtSI",authDomain:"recebimentos-registro-assis.firebaseapp.com",projectId:"recebimentos-registro-assis",storageBucket:"recebimentos-registro-assis.firebasestorage.app",messagingSenderId:"658979740968",appId:"1:658979740968:web:18c1078e60032a741fc41d"}},
+ dep:{nome:'Controle de Depósitos',cfg:{apiKey:"AIzaSyB4J6UizehgzqmAKcysKoOqpCU3YcIA9Nc",authDomain:"controle-depositos-ri-assis.firebaseapp.com",projectId:"controle-depositos-ri-assis",storageBucket:"controle-depositos-ri-assis.firebasestorage.app",messagingSenderId:"346180309688",appId:"1:346180309688:web:e99db458c4cd69fefe1a4d"}}
+};
+let extDocs={},extErro='',extFiltro='todos',extFontes={},extCarregando=false,extEdit=null;
+const extSt={cx:null,dep:null};
+function extApp(k){return firebase.apps.find(a=>a.name==='ext-'+k)||firebase.initializeApp(EXT_FB[k].cfg,'ext-'+k)}
+let extAuthOk=false;
+function extIniciarAuth(){if(extAuthOk)return;extAuthOk=true;for(const k of Object.keys(EXT_FB)){try{extApp(k).auth().onAuthStateChanged(u=>{extSt[k]=u||null;for(const c in extCache)delete extCache[c];extFontes={};extCarregar(true)})}catch(e){console.error(e)}}}
+const extMesNome=m=>MESES[+m.slice(5)-1]+'/'+m.slice(0,4);
+const extBrl=c=>(c/100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const extMesAnt=m=>EXT.addD(m+'-01',-1).slice(0,7);
+const extFimMes=m=>EXT.addD(EXT.addD(m+'-01',32).slice(0,7)+'-01',-1);
+// lê as outras fontes de um mês (Caixas e Controle de Depósitos); despesas já estão neste app
+const extCache={};
+async function extFontesDe(m,forcar){
+ if(!forcar&&extCache[m])return extCache[m];
+ const F={mes:m,caixa:{},moedasMesAnterior:null,creditos:[],erros:{},temCaixa:false,temDep:false};
+ if(extSt.cx){try{
+  const de=extMesAnt(m)+'-01',ate=extFimMes(m);
+  const s=await extApp('cx').firestore().collection('fin_dias').where('dia','>=',EXT.addD(de,-10)).where('dia','<=',ate).get();
+  const dias=s.docs.map(d=>d.data()).filter(d=>d&&typeof d.dia==='string').sort((a,b)=>a.dia<b.dia?-1:1);
+  const n=v=>Math.max(0,Math.round(+v||0));let ant=0;
+  for(const d of dias){const pe=n(d.credito)+n(d.debito)+n(d.pix)+n(d.pex),pos=n(d.posHorario);F.caixa[d.dia]={deposito:n(d.dinheiro)-n(d.chequeProprio)-n(d.quebra)-n(d.moedas),repasse:pe+pos-ant};ant=pos}
+  const ma=extMesAnt(m);const mo=dias.filter(d=>d.dia.slice(0,7)===ma);F.moedasMesAnterior=mo.length?mo.reduce((a,d)=>a+n(d.moedas),0):null;F.temCaixa=true;
+ }catch(e){F.erros.cx=e.code==='permission-denied'?'sem permissão (use o login do financeiro)':e.message}}
+ if(extSt.dep){try{
+  const db2=extApp('dep').firestore();let s;
+  try{s=await db2.collection('creditos').where('data','>=',EXT.addD(m+'-01',-10)).where('data','<=',EXT.addD(extFimMes(m),5)).get()}catch(e){if(e.code==='permission-denied')throw e;s=await db2.collection('creditos').get()}
+  F.creditos=s.docs.map(d=>d.data()).filter(c=>c&&c.status!=='cancelado'&&c.status!=='ignorado').map(c=>({referencia:c.referencia,valor:+c.valor||0,data:c.data,status:c.status,protocolo:(c.lancamento&&c.lancamento.protocolo)||''}));F.temDep=true;
+ }catch(e){F.erros.dep=e.code==='permission-denied'?'sem permissão (o usuário precisa estar ativo no Controle de Depósitos)':e.message}}
+ extCache[m]=F;return F;
+}
+async function extCarregar(forcar){
+ const m=mes;if(!forcar&&extFontes.mes===m)return;if(extCarregando)return;extCarregando=true;
+ let F;try{F=await extFontesDe(m,forcar)}finally{extCarregando=false}
+ if(m===mes){extFontes=F;renderExt()}else extCarregar(true);
+}
+function extLinhas(m){const d=extDocs[m];return d&&Array.isArray(d.linhas)?d.linhas:[]}
+function extResultado(m,F0){
+ const L=extLinhas(m),F=F0||(extFontes.mes===m?extFontes:{});
+ const ms=[m,extMesAnt(m)];
+ const r=EXT.conciliar(L.map(x=>({d:x.d,h:x.h,n:x.n,v:x.v,cm:x.cm||x.ci||''})),{creditos:F.creditos||[],caixa:F.caixa||{},moedasMesAnterior:F.moedasMesAnterior,despesas:desp.filter(x=>ms.includes(x.mes))});
+ return {L,r};
+}
+async function extGravar(m,linhas,extra){
+ try{await db.collection('ext').doc(m).set({mes:m,linhas,atualizadoEm:new Date().toISOString(),por:(auth.currentUser||{}).email||'',...(extra||{})},{merge:true});return true}
+ catch(x){toast(x.code==='permission-denied'?'Sem permissão para gravar o extrato: libere a coleção "ext" nas regras do Firebase (veja o aviso na aba).':'Erro ao gravar: '+x.message);if(x.code==='permission-denied'){extErro='perm';renderExt()}return false}
+}
+function renderExt(){
+ const box=$('#extbody');if(!box)return;extIniciarAuth();
+ if(extFontes.mes!==mes)extCarregar();
+ $('#exttit').textContent='Extrato comentado — '+extMesNome(mes);
+ // conexões
+ const cn=Object.keys(EXT_FB).map(k=>{const u=extSt[k],er=extFontes.erros&&extFontes.erros[k];return `<div class="xcon ${u&&!er?'on':''}"><b>${EXT_FB[k].nome}</b>${u?`<span class="${er?'bad':'ok'}">${er?'⚠ '+esc(er):'✓ conectado'} <span class="mut">(${esc(u.email)})</span></span> <button class="ghost xs" data-xsair="${k}">Desconectar</button>`:`<form class="row" data-xcon="${k}"><input name="e" type="email" placeholder="e-mail" value="${esc((auth.currentUser||{}).email||'')}" autocomplete="username" style="min-width:200px"><input name="s" type="password" placeholder="senha deste app" autocomplete="current-password"><button>Conectar</button></form>`}</div>`}).join('');
+ $('#extcon').innerHTML=`<div class="xcon on"><b>Despesas</b><span class="ok">✓ deste app</span></div>`+cn;
+ const {L,r}=extResultado(mes);
+ if(extErro==='perm')$('#extperm').hidden=false;
+ if(!L.length){box.innerHTML=`<div class="card"><b>Ainda não há extrato de ${extMesNome(mes)}.</b><p class="mut">Clique em <b>Importar extrato do Bradesco (PDF)</b> e escolha o PDF do “Extrato Mensal / Por Período” do mês. Para trazer os meses antigos, use <b>Importar planilha antiga</b>.</p></div>`;$('#extres').innerHTML='';return}
+ const cont={sem:0,nu:0,alz:0,cred:0,deb:0};
+ L.forEach((x,i)=>{const o=r[i];if(!o.c&&o.k!=='rent')cont.sem++;if(o.nu)cont.nu++;if(!x.ok)cont.alz++;if(x.v>0)cont.cred+=x.v;else cont.deb+=x.v});
+ const d=extDocs[mes]||{};
+ $('#extres').innerHTML=`<span><b>${L.length}</b> lançamentos</span><span>Créditos <b>${extBrl(cont.cred)}</b></span><span>Débitos <b>${extBrl(-cont.deb)}</b></span><span class="${cont.sem?'bad':'ok'}"><b>${cont.sem}</b> sem comentário</span><span class="xnu"><b>${cont.nu}</b> crédito(s) não utilizado(s)</span><span><b>${cont.alz}</b> a conferir (D. Alzira)</span>${d.arquivo?`<span class="mut">${esc(d.arquivo)}</span>`:''}`;
+ const filtro=(x,o)=>extFiltro==='sem'?(!o.c&&o.k!=='rent'):extFiltro==='nu'?o.nu:extFiltro==='alz'?!x.ok:extFiltro==='cred'?x.v>0:extFiltro==='deb'?x.v<0:true;
+ for(const b of document.querySelectorAll('#extseg button'))b.setAttribute('aria-selected',b.dataset.f===extFiltro);
+ const linhas=L.map((x,i)=>({x,o:r[i],i})).filter(({x,o})=>filtro(x,o));
+ const BADGE={prot:'Controle de Depósitos',mov:'Caixas',rep:'Caixas',moe:'Caixas',desp:'Despesas',tar:'Tarifa',manual:'',rent:'Rendimento',fixo:'Regra'};
+ box.innerHTML=`<div class="card xcard"><table class="xt"><colgroup><col style="width:72px"><col><col style="width:78px"><col style="width:96px"><col style="width:96px"><col style="width:38%"><col style="width:56px"></colgroup>
+ <thead><tr><th>Data</th><th>Histórico</th><th>Docto.</th><th class="n">Crédito</th><th class="n">Débito</th><th>Comentário</th><th title="Confere da Dona Alzira">D. Alzira</th></tr></thead><tbody>${linhas.map(({x,o,i})=>{
+  const ed=extEdit===i;const fonte=o.k==='manual'?(x.cm?'digitado':'planilha'):BADGE[o.k]||'';
+  const com=ed?`<input class="xin" data-xed="${i}" value="${esc(o.c)}" maxlength="400">`:`<div class="xc" data-xed="${i}" tabindex="0" title="Clique para editar">${o.c?esc(o.c):(o.k==='rent'?'<span class="mut">rendimento</span>':'<span class="mut">— sem comentário —</span>')}</div>`;
+  return `<tr class="${o.nu?'nu':''} ${!o.c&&o.k!=='rent'?'sc':''}"><td>${EXT.ddmm(x.d)}</td><td class="xh">${esc(x.h)}</td><td>${esc(x.n)}</td><td class="n">${x.v>0?extBrl(x.v):''}</td><td class="n">${x.v<0?extBrl(x.v):''}</td>
+  <td>${com}${fonte&&o.c&&!ed?`<span class="xb">${fonte}</span>`:''}${x.cm&&!ed?` <button class="link" data-xauto="${i}" title="Voltar ao comentário automático">desfazer</button>`:''}${o.sg&&!o.c?`<div><button class="xs ghost" data-xsg="${i}">Usar: ${esc(o.sg)}</button></div>`:''}${o.av?`<div class="xav">${esc(o.av)}</div>`:''}${o.inf&&!ed?`<div class="mut" style="font-size:12px">${esc(o.inf)}</div>`:''}</td>
+  <td class="xok"><input type="checkbox" data-xok="${i}" ${x.ok?'checked':''} aria-label="Conferido pela Dona Alzira"></td></tr>`}).join('')||'<tr><td colspan="7" class="mut">Nada neste filtro.</td></tr>'}</tbody></table></div>`;
+ if(extEdit!=null){const inp=box.querySelector('.xin');if(inp){inp.focus();inp.select()}}
+}
+function extSetLinha(i,fn){const L=extLinhas(mes).map(x=>({...x}));if(!L[i])return;fn(L[i]);extDocs[mes]={...(extDocs[mes]||{}),linhas:L};renderExt();extGravar(mes,L)}
+function extSalvarEdicao(inp){const i=+inp.dataset.xed,v=inp.value.trim();extEdit=null;const {r}=extResultado(mes);if(v===(r[i]||{}).c){renderExt();return}extSetLinha(i,x=>{x.cm=v;if(!v)delete x.cm})}
+// leitura do PDF do Bradesco
+async function extImportarPdf(f){
+ try{await lib('pdfjs');pdfjsLib.GlobalWorkerOptions.workerSrc=LIBS.pdfjs.replace('pdf.min.js','pdf.worker.min.js');
+  const doc=await pdfjsLib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;const itens=[];
+  for(let p=1;p<=doc.numPages;p++){const pg=await doc.getPage(p);(await pg.getTextContent()).items.forEach(i=>itens.push({str:i.str,x:i.transform[4],y:i.transform[5],page:p}))}
+  const R=EXT.lerBradesco(itens);
+  if(!R.de||!R.linhas.length){toast('Não reconheci esse PDF como extrato do Bradesco (Extrato Mensal / Por Período).');return}
+  const m=R.de.slice(0,7);
+  if(m.slice(0,4)!==String(ano)){toast(`Esse extrato é de ${extMesNome(m)}. O app trabalha com ${ano}: baixe o extrato do período certo no Net Empresa.`);return}
+  if(R.ate.slice(0,7)!==m){toast('O extrato precisa ser de um mês só (do dia 1 ao último dia).');return}
+  const fora=R.linhas.filter(x=>!x.d||x.d.slice(0,7)!==m).length;
+  const velho=extLinhas(m),porChave=new Map();velho.forEach(x=>{const k=x.d+'|'+x.n+'|'+x.v;if(!porChave.has(k))porChave.set(k,[]);porChave.get(k).push(x)});
+  const novas=R.linhas.filter(x=>x.d&&x.d.slice(0,7)===m).map(x=>{const a=(porChave.get(x.d+'|'+x.n+'|'+x.v)||[]).shift();const o={d:x.d,h:x.h,n:x.n,v:x.v,s:x.s};if(a){if(a.cm)o.cm=a.cm;if(a.ci)o.ci=a.ci;if(a.ok){o.ok=true;if(a.okEm)o.okEm=a.okEm}}return o});
+  const msg=`${extMesNome(m)}: ${novas.length} lançamentos. `+(R.avisos.length?`Atenção: ${R.avisos.length} aviso(s) — ${R.avisos.slice(0,2).join('; ')}`:'Saldos conferem ✓')+(fora?` (${fora} fora do mês ignorado(s))`:'')+(velho.length?`\n\nEste mês já tem extrato no app: ele será substituído, mantendo os comentários digitados e as conferências da Dona Alzira.`:'')+'\n\nGravar?';
+  if(!confirm(msg))return;
+  if(await extGravar(m,novas,{arquivo:f.name+' · importado em '+new Date().toLocaleDateString('pt-BR'),saldoAnterior:R.saldoAnterior})){extDocs[m]={...(extDocs[m]||{}),linhas:novas,arquivo:f.name};toast('Extrato gravado.');if(m!==mes){$('#mes').value=m;$('#mes').dispatchEvent(new Event('change'))}else renderExt()}
+ }catch(x){console.error(x);toast('Não consegui ler o PDF: '+x.message)}
+}
+// importação da planilha antiga (todas as abas de meses)
+const extCel=v=>{if(v==null)return '';if(typeof v==='object'){if(v instanceof Date)return v;if(v.richText)return v.richText.map(t=>t.text).join('');if('result' in v)return v.result;if(v.text!=null)return v.text}return v};
+const extCent=v=>{v=extCel(v);if(v===''||v==null)return 0;if(typeof v==='number')return Math.round(v*100);const t=String(v).trim().replace(/\s/g,'').replace(/\./g,'').replace(',','.');const n=parseFloat(t);return Number.isFinite(n)?Math.round(n*100):0};
+async function extImportarXlsx(f){
+ try{await lib('exceljs');const wb=new ExcelJS.Workbook();await wb.xlsx.load(await f.arrayBuffer());
+  const MN=MESES.map(x=>EXT.norm(x));const achados=[];
+  wb.eachSheet(ws=>{const k=MN.indexOf(EXT.norm(ws.name));if(k<0)return;const m=`${ano}-${String(k+1).padStart(2,'0')}`;const L=[];
+   ws.eachRow((row,rn)=>{if(rn===1)return;let d=extCel(row.getCell(1).value);const h=String(extCel(row.getCell(2).value)||'').replace(/\s+/g,' ').trim();if(!d||!h)return;
+    if(d instanceof Date)d=d.toISOString().slice(0,10);else{const p=String(d).trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);if(!p)return;d=EXT.iso(p[1],p[2],p[3])}
+    const cr=extCent(row.getCell(4).value),db_=extCent(row.getCell(5).value);const v=cr?Math.abs(cr):-Math.abs(db_);if(!v)return;
+    const o={d,h,n:String(extCel(row.getCell(3).value)||'').trim(),v};const c=String(extCel(row.getCell(6).value)||'').trim();if(c&&!/^ok$/i.test(c))o.ci=c;if(String(extCel(row.getCell(7).value)||'').trim())o.ok=true;L.push(o)});
+   if(L.length)achados.push({m,L})});
+  if(!achados.length){toast('Não achei abas com nomes de meses (JANEIRO, FEVEREIRO…) nessa planilha.');return}
+  const ja=achados.filter(a=>extLinhas(a.m).length);
+  if(!confirm(`Encontrei ${achados.length} mês(es): ${achados.map(a=>MESES[+a.m.slice(5)-1].slice(0,3).toLowerCase()+' ('+a.L.length+')').join(', ')}.`+(ja.length?`\n\n${ja.length} já têm extrato no app e serão substituídos pela planilha.`:'')+'\n\nGravar no app?'))return;
+  let ok=0;for(const a of achados){if(await extGravar(a.m,a.L,{arquivo:f.name+' · planilha importada em '+new Date().toLocaleDateString('pt-BR')})){extDocs[a.m]={...(extDocs[a.m]||{}),linhas:a.L,arquivo:f.name};ok++}else break}
+  if(ok)toast(ok+' mês(es) importado(s).');renderExt();
+ }catch(x){console.error(x);toast('Não consegui ler a planilha: '+x.message)}
+}
+// Excel no mesmo formato da planilha (uma aba por mês)
+async function extExportar(){
+ const b=$('#extxls');b.disabled=true;b.textContent='Gerando…';
+ try{await lib('exceljs');const wb=new ExcelJS.Workbook();
+  const meses=MESES.map((n,i)=>`${ano}-${String(i+1).padStart(2,'0')}`).filter(m=>extLinhas(m).length);
+  if(!meses.length){toast('Nenhum extrato para exportar.');return}
+  for(const m of meses){
+   const {L,r}=extResultado(m,await extFontesDe(m));
+   const ws=wb.addWorksheet(MESES[+m.slice(5)-1].toUpperCase());
+   ws.columns=[{header:'DATA',width:12},{header:'HISTÓRICO',width:52},{header:'DOCUMENTO',width:12},{header:'CRÉDITO',width:14},{header:'DÉBITO',width:14},{header:'COMENTÁRIO',width:70},{header:'D. ALZIRA',width:10}];
+   ws.getRow(1).font={bold:true};ws.views=[{state:'frozen',ySplit:1}];
+   L.forEach((x,i)=>{const o=r[i];const row=ws.addRow([new Date(x.d+'T12:00:00Z'),x.h,x.n,x.v>0?x.v/100:null,x.v<0?x.v/100:null,o.c||'',x.ok?'ok':'']);
+    row.getCell(1).numFmt='dd/mm/yyyy';row.getCell(4).numFmt='#,##0.00';row.getCell(5).numFmt='#,##0.00';row.getCell(6).alignment={wrapText:true,vertical:'top'};
+    if(o.nu)for(let c=1;c<=7;c++)row.getCell(c).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFE699'}}});
+  }
+  const buf=await wb.xlsx.writeBuffer();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=`FIN - 00 - extrato comentado-${ano}.xlsx`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+ }catch(x){console.error(x);toast('Erro ao gerar o Excel: '+x.message)}finally{b.disabled=false;b.textContent='Baixar Excel'}
+}
+function extLigar(){
+ const sec=$('#t-ext');if(!sec||sec.dataset.ok)return;sec.dataset.ok=1;
+ $('#extpdf').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)extImportarPdf(f)});
+ $('#extplan').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)extImportarXlsx(f)});
+ $('#extxls').addEventListener('click',extExportar);
+ $('#extatu').addEventListener('click',()=>{for(const c in extCache)delete extCache[c];extFontes={};extCarregar(true);toast('Buscando os dados dos outros apps…')});
+ $('#extseg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;extFiltro=b.dataset.f;renderExt()});
+ $('#extcon').addEventListener('submit',async e=>{e.preventDefault();const fm=e.target.closest('form[data-xcon]');if(!fm)return;const k=fm.dataset.xcon,fd=new FormData(fm);const bt=fm.querySelector('button');bt.disabled=true;bt.textContent='Conectando…';
+  try{await extApp(k).auth().signInWithEmailAndPassword(String(fd.get('e')).trim(),String(fd.get('s')))}catch(x){toast(/wrong|invalid|not-found/i.test(x.code||'')?'E-mail ou senha incorretos para '+EXT_FB[k].nome+'.':'Não conectou: '+x.message);bt.disabled=false;bt.textContent='Conectar'}});
+ $('#extcon').addEventListener('click',e=>{const b=e.target.closest('[data-xsair]');if(b)extApp(b.dataset.xsair).auth().signOut()});
+ const body=$('#extbody');
+ body.addEventListener('click',e=>{const t=e.target;
+  const c=t.closest('.xc[data-xed]');if(c){extEdit=+c.dataset.xed;renderExt();return}
+  const s=t.closest('[data-xsg]');if(s){const i=+s.dataset.xsg,{r}=extResultado(mes);extSetLinha(i,x=>{x.cm=r[i].sg});return}
+  const a=t.closest('[data-xauto]');if(a){extSetLinha(+a.dataset.xauto,x=>{delete x.cm});return}});
+ body.addEventListener('change',e=>{const k=e.target.closest('[data-xok]');if(k){const on=k.checked;extSetLinha(+k.dataset.xok,x=>{if(on){x.ok=true;x.okEm=new Date().toISOString().slice(0,10)}else{delete x.ok;delete x.okEm}})}});
+ body.addEventListener('keydown',e=>{const inp=e.target.closest('.xin');if(inp){if(e.key==='Enter'){e.preventDefault();extSalvarEdicao(inp)}else if(e.key==='Escape'){extEdit=null;renderExt()}return}
+  const c=e.target.closest('.xc[data-xed]');if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();extEdit=+c.dataset.xed;renderExt()}});
+ body.addEventListener('focusout',e=>{const inp=e.target.closest('.xin');if(inp&&extEdit!=null)extSalvarEdicao(inp)});
+}
+/*EXTUI-END*/
+
 const nz=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().trim();
 const brn=s=>{s=String(s).replace(/[R$\s]/g,'');return +s.replace(/\./g,'').replace(',','.')||0};
 let IMP={},regras={},iaKey='';
@@ -444,8 +822,8 @@ $('#pgo').addEventListener('click',async()=>{if(!pac||need())return;const p=pac.
  b.disabled=false;b.textContent='Gravar no app'});
 function renderImp(){renderResumo();$('#tlog').innerHTML=`<tr><th>Data</th><th>Arquivo</th><th>Meses</th><th class="n">Despesas</th><th>Por</th></tr>`+(logs.length?logs.map(x=>`<tr><td>${esc(new Date(x.em).toLocaleString('pt-BR'))}</td><td>${esc(x.arquivo)}<div class="mut">${esc(x.descricao)}</div></td><td>${esc((x.meses||[]).join(', '))}</td><td class="n">${esc(x.despesas)}</td><td>${esc(x.por)}</td></tr>`).join(''):'<tr><td colspan="5" class="mut">Nenhuma importação ainda.</td></tr>')}
 
-$('nav.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;for(const x of document.querySelectorAll('nav.tabs button'))x.setAttribute('aria-selected',x===b);for(const s of document.querySelectorAll('main section'))s.hidden=s.id!=='t-'+b.dataset.t;location.hash=b.dataset.t;document.body.classList.toggle('wide',b.dataset.t==='desp'||b.dataset.t==='rfi')});
-const h=location.hash.slice(1);if(['dash','fech','ir','desp','rfi','cfg','imp'].includes(h))document.querySelector(`nav.tabs [data-t=${h}]`).click();
+$('nav.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;for(const x of document.querySelectorAll('nav.tabs button'))x.setAttribute('aria-selected',x===b);for(const s of document.querySelectorAll('main section'))s.hidden=s.id!=='t-'+b.dataset.t;location.hash=b.dataset.t;document.body.classList.toggle('wide',b.dataset.t==='desp'||b.dataset.t==='rfi'||b.dataset.t==='ext');if(b.dataset.t==='ext'){extLigar();renderExt()}});
+const h=location.hash.slice(1);if(['dash','fech','ir','desp','rfi','cfg','imp','ext'].includes(h))document.querySelector(`nav.tabs [data-t=${h}]`).click();
 $('#mes').addEventListener('change',e=>{mes=e.target.value;try{localStorage.setItem('fgm-mes',mes)}catch(x){}render()});
 $('#tano').addEventListener('click',e=>{const tr=e.target.closest('tr[data-m]');if(tr){mes=tr.dataset.m;$('#mes').value=mes;render()}});
 $('#fcat').addEventListener('change',render);$('#fbus').addEventListener('input',render);
@@ -655,6 +1033,7 @@ auth.onAuthStateChanged(u=>{unsubs.forEach(f=>f());unsubs=[];$('#login').style.d
  unsubs.push(db.collection('desp').onSnapshot(s=>{desp=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.ord??1e9)-(b.ord??1e9));if(!s.metadata.fromCache){done();if(cargaOk)agendaSync()}render()},err));
  unsubs.push(db.collection('rfi').onSnapshot(s=>{rfi={};for(const d of s.docs)rfi[d.id]=d.data();render()},()=>{}));
  unsubs.push(db.doc('config/listas').onSnapshot(s=>{if(s.exists)listas={...listas,...s.data()};render()},()=>{}));
+ unsubs.push(db.collection('ext').onSnapshot(s=>{extDocs={};for(const d of s.docs)extDocs[d.id]=d.data();extErro='';$('#extperm').hidden=true;if(!$('#t-ext').hidden)renderExt()},x=>{if(x.code==='permission-denied'){extErro='perm';$('#extperm').hidden=false}}));
  unsubs.push(db.doc('config/geral').onSnapshot(s=>{if(s.exists)cfg={...cfg,...s.data()};if(!s.metadata.fromCache)done();render()},err))});
 
 }
