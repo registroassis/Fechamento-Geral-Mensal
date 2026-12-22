@@ -102,11 +102,11 @@ tr.cat td{font-weight:800;background:light-dark(#f3f5f8,#16243c)}tr.sub td:first
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <div id="login"><form id="flogin"><div class="brand">Registro Assis · Financeiro</div><h1>Fechamento Geral Mensal</h1><label class="f">E-mail<input type="email" name="email" autocomplete="username" required></label><label class="f">Senha<input type="password" name="senha" autocomplete="current-password" required></label><span class="err" id="lerr"></span><button>Entrar</button><button type="button" class="ghost" id="esqueci">Esqueci a senha</button></form></div>
 <header class="top">
- <div class="brand">Registro Assis · Financeiro <span style="opacity:.5">v11</span></div>
+ <div class="brand">Registro Assis · Financeiro <span style="opacity:.5">v12</span></div>
  <div class="row" style="justify-content:space-between"><h1>Fechamento Geral Mensal</h1>
   <div class="row"><span class="who"><span id="whoem"></span><button type="button" id="sair">Sair</button></span><label class="row" style="color:#c9d6e8;font-size:14px">Mês <select id="mes" aria-label="Mês"></select></label></div></div>
  <div class="kpis" id="kpis"></div>
- <nav class="tabs" role="tablist"><button data-t="dash" aria-selected="true">Dashboard</button><button data-t="fech">Fechamento</button><button data-t="ir">Carnê-leão</button><button data-t="desp">Despesas e CBS</button><button data-t="rfi">Resumo Financeiro Integrado</button><button data-t="ext">Extrato comentado</button><button data-t="cfg">Configurações</button><button data-t="imp">Importar</button></nav>
+ <nav class="tabs" role="tablist"><button data-t="dash" aria-selected="true">Dashboard</button><button data-t="fech">Fechamento</button><button data-t="ir">Carnê-leão</button><button data-t="desp">Despesas e CBS</button><button data-t="rfi">Resumo Financeiro Integrado</button><button data-t="ext">Extrato comentado</button><button type="button" id="navld" title="Livro Diário × Livro-caixa (Provimento CN-CNJ 259/2026)">Livro Diário</button><button data-t="cfg">Configurações</button><button data-t="imp">Importar</button></nav>
 </header>
 <main>
 <p id="status" class="mut">Carregando dados…</p>
@@ -831,7 +831,7 @@ $('#pgo').addEventListener('click',async()=>{if(!pac||need())return;const p=pac.
  b.disabled=false;b.textContent='Gravar no app'});
 function renderImp(){renderResumo();$('#tlog').innerHTML=`<tr><th>Data</th><th>Arquivo</th><th>Meses</th><th class="n">Despesas</th><th>Por</th></tr>`+(logs.length?logs.map(x=>`<tr><td>${esc(new Date(x.em).toLocaleString('pt-BR'))}</td><td>${esc(x.arquivo)}<div class="mut">${esc(x.descricao)}</div></td><td>${esc((x.meses||[]).join(', '))}</td><td class="n">${esc(x.despesas)}</td><td>${esc(x.por)}</td></tr>`).join(''):'<tr><td colspan="5" class="mut">Nenhuma importação ainda.</td></tr>')}
 
-$('nav.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;for(const x of document.querySelectorAll('nav.tabs button'))x.setAttribute('aria-selected',x===b);for(const s of document.querySelectorAll('main section'))s.hidden=s.id!=='t-'+b.dataset.t;location.hash=b.dataset.t;document.body.classList.toggle('wide',b.dataset.t==='desp'||b.dataset.t==='rfi'||b.dataset.t==='ext');if(b.dataset.t==='ext'){extLigar();renderExt()}});
+$('nav.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='navld'){ldAbrir();return}for(const x of document.querySelectorAll('nav.tabs button'))x.setAttribute('aria-selected',x===b);for(const s of document.querySelectorAll('main section'))s.hidden=s.id!=='t-'+b.dataset.t;location.hash=b.dataset.t;document.body.classList.toggle('wide',b.dataset.t==='desp'||b.dataset.t==='rfi'||b.dataset.t==='ext');if(b.dataset.t==='ext'){extLigar();renderExt()}});
 const h=location.hash.slice(1);if(['dash','fech','ir','desp','rfi','cfg','imp','ext'].includes(h))document.querySelector(`nav.tabs [data-t=${h}]`).click();
 $('#mes').addEventListener('change',e=>{mes=e.target.value;try{localStorage.setItem('fgm-mes',mes)}catch(x){}render()});
 $('#tano').addEventListener('click',e=>{const tr=e.target.closest('tr[data-m]');if(tr){mes=tr.dataset.m;$('#mes').value=mes;render()}});
