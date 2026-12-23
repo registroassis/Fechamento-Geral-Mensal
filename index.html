@@ -105,9 +105,9 @@ label.btn{display:inline-flex;align-items:center;min-height:44px;padding:8px 16p
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <div id="login"><form id="flogin"><div class="brand">Registro Assis · Financeiro</div><h1>Fechamento Geral Mensal</h1><label class="f">E-mail<input type="email" name="email" autocomplete="username" required></label><label class="f">Senha<input type="password" name="senha" autocomplete="current-password" required></label><span class="err" id="lerr"></span><button>Entrar</button><button type="button" class="ghost" id="esqueci">Esqueci a senha</button></form></div>
 <header class="top">
- <div class="brand">Registro Assis · Financeiro <span style="opacity:.5">v19</span></div>
+ <div class="brand">Registro Assis · Financeiro <span style="opacity:.5">v20</span></div>
  <div class="row" style="justify-content:space-between"><h1>Fechamento Geral Mensal</h1>
-  <div class="row"><span class="who"><span id="whoem"></span><button type="button" id="sair">Sair</button></span><label class="row" style="color:#c9d6e8;font-size:14px">Ano <select id="anoSel" aria-label="Ano"></select></label><label class="row" style="color:#c9d6e8;font-size:14px">Mês <select id="mes" aria-label="Mês"></select></label></div></div>
+  <div class="row"><span class="who"><span id="whoem"></span><button type="button" id="sair">Sair</button></span><button type="button" id="bkpTop" title="Baixar todas as informações do site" style="background:#c9a24a;color:#0b2545;border:0;font-weight:700">⬇ Baixar backup</button><label class="row" style="color:#c9d6e8;font-size:14px">Ano <select id="anoSel" aria-label="Ano"></select></label><label class="row" style="color:#c9d6e8;font-size:14px">Mês <select id="mes" aria-label="Mês"></select></label></div></div>
  <div class="kpis" id="kpis"></div><div id="legnote" style="margin-top:8px;color:#1b2a3d"></div>
  <nav class="tabs" role="tablist"><button data-t="dash" aria-selected="true">Dashboard</button><button data-t="fech">Fechamento</button><button data-t="ir">Carnê-leão</button><button data-t="desp">Despesas e CBS</button><button data-t="rfi">Resumo Financeiro Integrado</button><button data-t="ext">Extrato comentado</button><button data-t="ld" title="Livro Diário × Livro-caixa – Provimento CN-CNJ nº 259/2026">Livro Diário</button><button data-t="cfg">Configurações</button><button data-t="imp">Importar</button></nav>
 </header>
@@ -1074,6 +1074,7 @@ $('#ldcont').addEventListener('click',async e=>{const b=e.target.closest('button
  try{await db.doc('desp/'+x.id).update({[f]:v});toast(`${f==='livroDiario'?'Livro Diário':'Livro-caixa'}: ${v}`)}catch(y){toast('Não foi salvo: '+y.message)}b.disabled=false});
 
 
+$('#bkpTop').addEventListener('click',()=>{$('#bkp').click();const s=$('#bkpst');const t=setInterval(()=>{$('#bkpTop').textContent=s.textContent&&!s.textContent.startsWith('Backup baixado')?'⏳ '+s.textContent:'⬇ Baixar backup';if(!$('#bkp').disabled){clearInterval(t);$('#bkpTop').textContent=s.textContent.startsWith('Erro')?'⚠ '+s.textContent:'✓ Backup baixado';setTimeout(()=>$('#bkpTop').textContent='⬇ Baixar backup',5000)}},300)});
 $('#bkp').addEventListener('click',async()=>{if(need())return;const b=$('#bkp'),st=$('#bkpst');b.disabled=true;st.textContent='Lendo os dados…';
  try{const cols=['fech','hist','desp','rfi','ext','creditos','importacoes'],dados={};for(const c of cols){const s=await db.collection(c).get();dados[c]={};s.forEach(d=>dados[c][d.id]=d.data())}
   dados.config={};for(const k of ['geral','listas','regras','carga']){const d=await db.doc('config/'+k).get();if(d.exists)dados.config[k]=d.data()}
